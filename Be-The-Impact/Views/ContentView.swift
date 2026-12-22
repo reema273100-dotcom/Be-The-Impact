@@ -28,10 +28,7 @@ struct ContentView: View {
                     .background(Color.night)
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {
-                // Settings comes in its own branch.
-                ContentUnavailableView("Settings is coming soon", systemImage: "gearshape")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.night)
+                SettingsView()
             }
         }
         .tint(.signal)
