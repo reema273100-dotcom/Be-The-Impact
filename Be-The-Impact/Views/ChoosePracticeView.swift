@@ -17,17 +17,17 @@ struct ChoosePracticeView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .background(Color.night)
+        .background(Color.screen)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
                 Button("Warm up first") { start(warmUp: true) }
                     .buttonStyle(FilledButtonStyle())
                 Button("Skip warm-up") { start(warmUp: false) }
-                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .white))
+                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .background(Color.night)
+            .background(Color.screen)
         }
         .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
@@ -54,7 +54,7 @@ private struct KataRow: View {
                     : AnyLayout(HStackLayout())
                 layout {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(kata.name).font(.headline.bold()).foregroundStyle(.white)
+                        Text(kata.name).font(.headline.bold()).foregroundStyle(Color.ink)
                         Text("\(kata.moves) moves · about \(kata.minutes) min")
                             .font(.subheadline)
                             .foregroundStyle(Color.mutedText)
@@ -62,18 +62,18 @@ private struct KataRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text("Beginner")
                         .font(.caption.bold())
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.ink)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.chip, in: .rect(cornerRadius: 6))
                 }
             }
             .padding(16)
-            .frame(minHeight: 72)
+            .frame(minHeight: 88)
             .background(Color.card, in: .rect(cornerRadius: 12))
             .overlay {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.signal, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.signal, lineWidth: 3)
                 }
             }
             .contentShape(.rect)
@@ -85,5 +85,5 @@ private struct KataRow: View {
 }
 
 #Preview {
-    NavigationStack { ChoosePracticeView { _ in } }.preferredColorScheme(.dark)
+    NavigationStack { ChoosePracticeView { _ in } }
 }

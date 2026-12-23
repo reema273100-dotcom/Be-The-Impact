@@ -25,17 +25,17 @@ struct ContentView: View {
                 // Not designed yet.
                 ContentUnavailableView("Profile is coming soon", systemImage: "person")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.night)
+                    .background(Color.screen)
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {
                 // Settings comes in its own branch.
                 ContentUnavailableView("Settings is coming soon", systemImage: "gearshape")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.night)
+                    .background(Color.screen)
             }
         }
         .tint(.signal)
-        .preferredColorScheme(.dark)
+        
     }
 }
 

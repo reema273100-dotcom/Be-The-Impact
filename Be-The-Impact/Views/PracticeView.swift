@@ -38,13 +38,13 @@ struct PracticeView: View {
             Spacer()
             Button("Finish", action: finish).buttonStyle(FilledButtonStyle())
             Button("Stop without saving") { dismiss() }
-                .buttonStyle(FilledButtonStyle(fill: .chip, text: .white))
+                .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
         }
         .multilineTextAlignment(.center)
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.ink)
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.night)
+        .background(Color.screen)
         .alert("Couldn't save this practice", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
         }
