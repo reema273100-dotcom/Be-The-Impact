@@ -9,7 +9,7 @@ extension Color {
     static let card = Color(light: 0xF4F4F6, dark: 0x1C1C1E)
     static let chip = Color(light: 0xE6E6EB, dark: 0x2C2C2E)
     static let hairline = Color(light: 0xD4D4DA, dark: 0x38383A)
-    static let segment = Color(light: 0xFFFFFF, dark: 0x48484A)
+    static let segment = Color(light: 0xFFDCC2, dark: 0x48484A)
     /// Unselected rings and empty days: 3:1 against cards in both modes.
     static let outline = Color(light: 0x76767F, dark: 0x707075)
     /// Main text.
