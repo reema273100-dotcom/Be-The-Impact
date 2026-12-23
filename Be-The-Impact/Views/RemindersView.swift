@@ -6,7 +6,7 @@
 import SwiftUI
 import UIKit
 
-/// Onboarding step 2: the practice days, which set the weekly goal, and an optional reminder on them.
+/// Onboarding step 1: the practice days, which set the weekly goal, and an optional reminder on them.
 struct RemindersView: View {
     @Bindable var onboarding: OnboardingViewModel
 
@@ -16,7 +16,7 @@ struct RemindersView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                OnboardingHeader(step: 2, onBack: onboarding.backToLevel)
+                OnboardingHeader(step: 1, onBack: onboarding.backToWelcome)
 
                 Text("Practice reminders")
                     .font(.title.weight(.black))

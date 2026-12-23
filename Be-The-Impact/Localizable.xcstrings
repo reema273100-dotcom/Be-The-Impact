@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Advanced" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مستوى متقدم"
-          }
-        }
-      }
-    },
     "Back" : {
       "localizations" : {
         "ar" : {
@@ -62,46 +52,6 @@
       }
     },
     "Hello, world!" : {},
-    "I can perform complete Kata sequences." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يمكنني أداء كاتا كاملة."
-          }
-        }
-      }
-    },
-    "I know some Kata movements." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أعرف بعض حركات الكاتا."
-          }
-        }
-      }
-    },
-    "I'm new to Kata." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الكاتا جديدة عليّ."
-          }
-        }
-      }
-    },
-    "Intermediate" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مستوى متوسط"
-          }
-        }
-      }
-    },
     "Learn and practice Kata" : {
       "localizations" : {
         "ar" : {
@@ -322,16 +272,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مرحبًا بك في\nKata Coach"
-          }
-        }
-      }
-    },
-    "What's your Kata experience?" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما مستوى خبرتك في الكاتا؟"
           }
         }
       }

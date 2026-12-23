@@ -10,10 +10,9 @@ import Observation
 @Observable
 final class OnboardingViewModel {
     enum Step {
-        case welcome, level, reminders, finished
+        case welcome, reminders, finished
     }
 
-    static let levelKey = "experienceLevel"
     /// The reminder time, saved as minutes after midnight. Missing when reminders are off.
     static let reminderKey = "reminderMinutes"
     /// The chosen practice days as `Calendar` weekday numbers: 1 is Sunday, 7 is Saturday.
@@ -22,7 +21,6 @@ final class OnboardingViewModel {
     static let weeklyGoalKey = "weeklyGoal"
 
     private(set) var step = Step.welcome
-    var level: ExperienceLevel
     private(set) var practiceDays: Set<Int>
     var weeklyGoal: Int { practiceDays.count }
     var reminderTime: Date
@@ -35,7 +33,6 @@ final class OnboardingViewModel {
     init(defaults: UserDefaults = .standard, reminders: ReminderScheduling = ReminderScheduler()) {
         self.defaults = defaults
         self.reminders = reminders
-        level = defaults.string(forKey: Self.levelKey).flatMap(ExperienceLevel.init) ?? .beginner
 
         practiceDays = Set(defaults.array(forKey: Self.practiceDaysKey) as? [Int] ?? [])
 
@@ -47,16 +44,11 @@ final class OnboardingViewModel {
     }
 
     func finishWelcome() {
-        step = .level
-    }
-
-    func saveLevel() {
-        defaults.set(level.rawValue, forKey: Self.levelKey)
         step = .reminders
     }
 
-    func backToLevel() {
-        step = .level
+    func backToWelcome() {
+        step = .welcome
     }
 
     func togglePracticeDay(_ weekday: Int) {
