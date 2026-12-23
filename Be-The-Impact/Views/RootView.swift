@@ -17,6 +17,8 @@ struct RootView: View {
                 WelcomeView(onContinue: onboarding.finishWelcome)
             case .level:
                 LevelView(level: $onboarding.level, onContinue: onboarding.saveLevel)
+            case .reminders:
+                RemindersView(onboarding: onboarding)
             case .finished:
                 ContentView()
             }

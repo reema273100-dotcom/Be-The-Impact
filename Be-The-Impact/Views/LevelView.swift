@@ -12,11 +12,8 @@ struct LevelView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Step \(1) of \(3)")
-                    .font(.footnote)
-                    .foregroundStyle(Color.mutedText)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 14) {
+                OnboardingHeader(step: 1)
 
                 Text("What's your Kata experience?")
                     .font(.title.weight(.black))
@@ -32,7 +29,8 @@ struct LevelView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {

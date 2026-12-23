@@ -11,6 +11,16 @@
         }
       }
     },
+    "Back" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رجوع"
+          }
+        }
+      }
+    },
     "Beginner" : {
       "localizations" : {
         "ar" : {
@@ -31,9 +41,27 @@
         }
       }
     },
-    "Hello, world!" : {
-
+    "Continue without reminders" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المتابعة بدون تذكيرات"
+          }
+        }
+      }
     },
+    "Enable reminders" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تفعيل التذكيرات"
+          }
+        }
+      }
+    },
+    "Hello, world!" : {},
     "I can perform complete Kata sequences." : {
       "localizations" : {
         "ar" : {
@@ -94,12 +122,82 @@
         }
       }
     },
+    "Not now" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليس الآن"
+          }
+        }
+      }
+    },
+    "Notifications are off" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإشعارات متوقفة"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح الإعدادات"
+          }
+        }
+      }
+    },
+    "Pick one or more days." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن اختيار يوم واحد أو أكثر."
+          }
+        }
+      }
+    },
+    "Practice days" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أيام التدريب"
+          }
+        }
+      }
+    },
+    "Practice reminders" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تذكيرات التدريب"
+          }
+        }
+      }
+    },
     "Real-time voice guidance" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "توجيه صوتي فوري"
+          }
+        }
+      }
+    },
+    "Remind me at" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقت التذكير"
           }
         }
       }
@@ -134,6 +232,90 @@
         }
       }
     },
+    "Time to practice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حان وقت التدريب"
+          }
+        }
+      }
+    },
+    "To get reminders, turn on notifications for Kata Coach in Settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لتلقّي التذكيرات، يلزم تفعيل إشعارات Kata Coach من الإعدادات."
+          }
+        }
+      }
+    },
+    "Weekly goal: %lld days" : {
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: %lld أيام"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: يوم واحد"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: يومان"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: %lld أيام"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: %lld يومًا"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: %lld يوم"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weekly goal: %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Weekly goal: %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Welcome to\nKata Coach" : {
       "localizations" : {
         "ar" : {
@@ -160,6 +342,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تتحقق الكاميرا من وضعية الجسم، على جهازك فقط."
+          }
+        }
+      }
+    },
+    "Your Kata practice is ready when you are." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تدريب الكاتا بانتظارك."
           }
         }
       }
