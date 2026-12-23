@@ -7,14 +7,23 @@ import SwiftUI
 
 /// Decides what the app opens with: onboarding first, then the main app.
 struct RootView: View {
-    // Not saved yet, so Welcome shows on every launch while onboarding is being built.
-    @State private var isOnboarding = true
+    // Finishing isn't saved yet, so onboarding shows on every launch while it is being built.
+    @State private var onboarding = OnboardingViewModel()
 
     var body: some View {
-        if isOnboarding {
-            WelcomeView { isOnboarding = false }
-        } else {
-            ContentView()
+        Group {
+            switch onboarding.step {
+            case .welcome:
+                WelcomeView(onContinue: onboarding.finishWelcome)
+            case .level:
+                LevelView(level: $onboarding.level, onContinue: onboarding.saveLevel)
+            case .finished:
+                ContentView()
+            }
+        }
+        .onChange(of: onboarding.step) {
+            // Tells VoiceOver to start from the top of the new screen.
+            AccessibilityNotification.ScreenChanged().post()
         }
     }
 }

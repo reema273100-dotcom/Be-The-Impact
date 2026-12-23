@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Advanced" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستوى متقدم"
+          }
+        }
+      }
+    },
+    "Beginner" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستوى مبتدئ"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "ar" : {
@@ -11,7 +31,49 @@
         }
       }
     },
-    "Hello, world!" : {},
+    "Hello, world!" : {
+
+    },
+    "I can perform complete Kata sequences." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنني أداء كاتا كاملة."
+          }
+        }
+      }
+    },
+    "I know some Kata movements." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أعرف بعض حركات الكاتا."
+          }
+        }
+      }
+    },
+    "I'm new to Kata." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكاتا جديدة عليّ."
+          }
+        }
+      }
+    },
+    "Intermediate" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مستوى متوسط"
+          }
+        }
+      }
+    },
     "Learn and practice Kata" : {
       "localizations" : {
         "ar" : {
@@ -52,6 +114,16 @@
         }
       }
     },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخطوة %1$lld من %2$lld"
+          }
+        }
+      }
+    },
     "Step-by-step moves to sharpen your technique." : {
       "localizations" : {
         "ar" : {
@@ -68,6 +140,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مرحبًا بك في\nKata Coach"
+          }
+        }
+      }
+    },
+    "What's your Kata experience?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما مستوى خبرتك في الكاتا؟"
           }
         }
       }
