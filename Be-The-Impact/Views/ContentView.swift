@@ -25,14 +25,14 @@ struct ContentView: View {
                 // Not designed yet.
                 ContentUnavailableView("Profile is coming soon", systemImage: "person")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.night)
+                    .background(Color.screen)
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {
                 SettingsView()
             }
         }
         .tint(.signal)
-        .preferredColorScheme(.dark)
+        
     }
 }
 

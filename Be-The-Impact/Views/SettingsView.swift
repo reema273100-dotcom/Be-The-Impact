@@ -63,7 +63,7 @@ struct SettingsView: View {
             .padding(.top, 32)
             .padding(.bottom, 24)
         }
-        .background(Color.night)
+        .background(Color.screen)
         .onDisappear { coach.stop() }
     }
 
@@ -75,7 +75,7 @@ struct SettingsView: View {
         HStack(spacing: 16) {
             Button { voiceSlot = slot } label: {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Voice \(slot + 1)").font(.body).foregroundStyle(.white)
+                    Text("Voice \(slot + 1)").font(.body).foregroundStyle(Color.ink)
                     Text(language == .arabic ? "Natural · Arabic" : "Natural · English")
                         .font(.footnote)
                         .foregroundStyle(Color.mutedText)
@@ -88,17 +88,17 @@ struct SettingsView: View {
             Button {
                 coach.playSample(slot: slot, language: language, speed: speed)
             } label: {
-                Image(systemName: "play.fill")
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
+                Image(systemName: "play.fill").font(.title3)
+                    .foregroundStyle(Color.ink)
+                    .frame(width: 60, height: 60)
                     .background(Color.chip, in: .circle)
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                    .overlay(Circle().strokeBorder(Color.ink, lineWidth: 2))
             }
             .accessibilityLabel("Play sample of voice \(slot + 1)")
 
             // A larger touch target for the same choice; VoiceOver uses the name.
             Button { voiceSlot = slot } label: {
-                RadioMark(isSelected: voiceSlot == slot).frame(width: 44, height: 44)
+                RadioMark(isSelected: voiceSlot == slot).frame(width: 60, height: 60)
                     .contentShape(.rect)
             }
             .accessibilityHidden(true)
@@ -111,10 +111,10 @@ struct SettingsView: View {
 
     private func feedbackRow(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn)
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.ink)
             .tint(.signal)
             .padding(.horizontal, 16)
-            .frame(minHeight: 52)
+            .frame(minHeight: 64)
     }
 }
 
@@ -130,11 +130,11 @@ private struct SegmentedChoice<Option: Hashable>: View {
                 Button { selection = option } label: {
                     Text(title(option))
                         .font(.subheadline.weight(isSelected ? .bold : .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.ink)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .padding(.horizontal, 4)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: 58)
                         .background(isSelected ? Color.segment : .clear, in: .rect(cornerRadius: 8))
                         .contentShape(.rect)
                 }
@@ -148,5 +148,5 @@ private struct SegmentedChoice<Option: Hashable>: View {
 }
 
 #Preview {
-    SettingsView().preferredColorScheme(.dark)
+    SettingsView()
 }

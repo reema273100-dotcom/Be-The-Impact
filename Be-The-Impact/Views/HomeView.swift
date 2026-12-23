@@ -24,7 +24,7 @@ struct HomeView: View {
                 .padding(.top, 32)
                 .padding(.bottom, 24)
             }
-            .background(Color.night)
+            .background(Color.screen)
             .toolbar(.hidden, for: .navigationBar)
         }
         .fullScreenCover(item: $practice) { PracticeView(request: $0) }
@@ -37,7 +37,7 @@ struct HomeView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text(kata.name).font(.title.weight(.heavy)).foregroundStyle(.white)
+                        Text(kata.name).font(.title.weight(.heavy)).foregroundStyle(Color.ink)
                         Spacer()
                         Image(systemName: "chevron.forward")
                             .font(.title3.weight(.semibold))
@@ -45,7 +45,7 @@ struct HomeView: View {
                     }
                     Text("\(kata.moves) moves · \(kata.minutes) min")
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundStyle(Color.ink.opacity(0.9))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Color.chip, in: .rect(cornerRadius: 10))
@@ -67,12 +67,12 @@ struct HomeView: View {
 
             Toggle("Warm up", isOn: $warmUp)
                 .font(.callout)
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.ink.opacity(0.9))
                 .tint(.signal)
         }
         .padding(18)
         .background(Color.card, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.chip))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.hairline))
     }
 
     private var greeting: LocalizedStringKey {
@@ -86,6 +86,6 @@ struct HomeView: View {
 
 #if DEBUG
 #Preview {
-    HomeView().modelContainer(DemoData.container).preferredColorScheme(.dark)
+    HomeView().modelContainer(DemoData.container)
 }
 #endif

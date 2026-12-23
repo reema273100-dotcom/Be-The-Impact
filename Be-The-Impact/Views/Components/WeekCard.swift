@@ -19,15 +19,15 @@ struct WeekCard: View {
                     count(practised.count)
                 }
             }
-            HStack(spacing: 0) {
+            HStack(spacing: 4) {
                 ForEach(week) { day in
                     DayMark(day: day, letter: letter(for: day.date))
                         .frame(maxWidth: .infinity)
                 }
             }
-            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
-        .padding(14)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
@@ -36,11 +36,11 @@ struct WeekCard: View {
     }
 
     private var title: some View {
-        Text("This week").font(.subheadline.bold()).foregroundStyle(.white)
+        Text("This week").font(.headline).foregroundStyle(Color.ink)
     }
 
     private func count(_ days: Int) -> some View {
-        Text("\(days) of 7 days").font(.footnote).foregroundStyle(Color.mutedText)
+        Text("\(days) of 7 days").font(.subheadline).foregroundStyle(Color.mutedText)
     }
 
     private func letter(for date: Date) -> String {
@@ -48,26 +48,35 @@ struct WeekCard: View {
     }
 }
 
+/// A practised day shows a tick, so it doesn't rely on colour alone.
+/// Today has a thick ring; the letter sits under the circle.
 private struct DayMark: View {
     let day: PracticeStats.Day
     let letter: String
 
     var body: some View {
-        ZStack {
-            if day.isToday {
-                Circle().fill(Color.signal)
-            } else if day.isPractised {
-                Circle().fill(Color.signalDim)
-            } else {
-                Circle().strokeBorder(Color.outline, lineWidth: 1.5)
+        VStack(spacing: 6) {
+            ZStack {
+                if day.isPractised {
+                    Circle().fill(day.isToday ? Color.signal : Color.signalSoft)
+                    Image(systemName: "checkmark")
+                        .font(.title3.weight(.heavy))
+                        .foregroundStyle(day.isToday ? Color.onSignal : Color.onSignalSoft)
+                } else {
+                    Circle().strokeBorder(Color.outline, lineWidth: 2)
+                }
+                if day.isToday {
+                    Circle().strokeBorder(Color.signal, lineWidth: 4)
+                }
             }
-            if day.isToday && day.isPractised {
-                Image(systemName: "checkmark").font(.footnote.weight(.heavy))
-            } else {
-                Text(letter).font(.footnote.bold())
-            }
+            .frame(maxWidth: 46)
+            .aspectRatio(1, contentMode: .fit)
+
+            Text(letter)
+                .font(.callout.weight(day.isToday ? .heavy : .semibold))
+                .foregroundStyle(day.isToday ? Color.ink : Color.mutedText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .foregroundStyle(day.isToday || day.isPractised ? Color.night : Color.mutedText)
-        .frame(width: 36, height: 36)
     }
 }

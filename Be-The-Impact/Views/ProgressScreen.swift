@@ -27,12 +27,12 @@ struct ProgressScreen: View {
             .padding(.top, 32)
             .padding(.bottom, 24)
         }
-        .background(Color.night)
+        .background(Color.screen)
     }
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("No practice yet").font(.title2.bold()).foregroundStyle(.white)
+            Text("No practice yet").font(.title2.bold()).foregroundStyle(Color.ink)
             Text("Finish your first kata and it will show up here.")
                 .font(.body)
                 .foregroundStyle(Color.mutedText)
@@ -60,7 +60,7 @@ struct ProgressScreen: View {
                 .foregroundStyle(Color.signal)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+            Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +75,7 @@ struct ProgressScreen: View {
                 ForEach(Kata.all) { kata in
                     if kata != Kata.all.first { divider }
                     row {
-                        Text(kata.name).font(.headline).foregroundStyle(.white)
+                        Text(kata.name).font(.headline).foregroundStyle(Color.ink)
                     } trailing: {
                         Text("^[\(stats.count(for: kata)) session](inflect: true)")
                     }
@@ -92,7 +92,7 @@ struct ProgressScreen: View {
                 ForEach(sessions.prefix(10)) { session in
                     if session != sessions.first { divider }
                     row {
-                        Text(session.kata.name).font(.headline).foregroundStyle(.white)
+                        Text(session.kata.name).font(.headline).foregroundStyle(Color.ink)
                         Text(session.startedAt, format: .dateTime.weekday(.wide).day().month())
                             .font(.subheadline)
                             .foregroundStyle(Color.mutedText)
@@ -123,13 +123,13 @@ struct ProgressScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
-        .frame(minHeight: 52)
+        .frame(minHeight: 60)
         .accessibilityElement(children: .combine)
     }
 }
 
 #if DEBUG
 #Preview {
-    ProgressScreen {}.modelContainer(DemoData.container).preferredColorScheme(.dark)
+    ProgressScreen {}.modelContainer(DemoData.container)
 }
 #endif
