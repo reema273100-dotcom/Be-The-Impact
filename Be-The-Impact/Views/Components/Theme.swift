@@ -6,6 +6,8 @@ import SwiftUI
 extension Color {
     /// Screen background.
     static let screen = Color(light: 0xFFFFFF, dark: 0x0E0F12)
+    /// Old name for `screen`, kept so screens written with it still work.
+    static let night = screen
     static let card = Color(light: 0xF4F4F6, dark: 0x1C1C1E)
     static let chip = Color(light: 0xE6E6EB, dark: 0x2C2C2E)
     static let hairline = Color(light: 0xD4D4DA, dark: 0x38383A)
