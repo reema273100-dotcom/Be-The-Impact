@@ -8,6 +8,7 @@
 
 /* Begin PBXFileReference section */
 		8726336330D902B100A96DF9 /* Kata Coach.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kata Coach.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		87ADBD1030DA6233009CBFF6 /* Kata-Coach-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Kata-Coach-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -44,6 +45,7 @@
 		8726335A30D902B100A96DF9 = {
 			isa = PBXGroup;
 			children = (
+				87ADBD1030DA6233009CBFF6 /* Kata-Coach-Info.plist */,
 				8726336530D902B100A96DF9 /* Be-The-Impact */,
 				8726336430D902B100A96DF9 /* Products */,
 			);
@@ -260,10 +262,10 @@
 				DEVELOPMENT_TEAM = 79539CV345;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Kata-Coach-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Kata Coach";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -293,10 +295,10 @@
 				DEVELOPMENT_TEAM = 79539CV345;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Kata-Coach-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Kata Coach";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
