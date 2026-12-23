@@ -3,13 +3,8 @@ import SwiftUI
 
 struct HomeView: View {
     @Query private var sessions: [PracticeSession]
-    @AppStorage(SettingKey.kata) private var kataID = Kata.all[0].id
-    @AppStorage(SettingKey.warmUp) private var warmUp = true
     // Redraws on return to the app, so the greeting and week stay current.
     @Environment(\.scenePhase) private var scenePhase
-    @State private var practice: PracticeRequest?
-
-    private var kata: Kata { .with(id: kataID) }
 
     var body: some View {
         let _ = scenePhase
@@ -17,7 +12,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(greeting)
-                    kataCard
+                    practiceCard
                     WeekCard(stats: PracticeStats(sessions: sessions))
                 }
                 .padding(.horizontal, 20)
@@ -27,52 +22,36 @@ struct HomeView: View {
             .background(Color.screen)
             .toolbar(.hidden, for: .navigationBar)
         }
-        .fullScreenCover(item: $practice) { PracticeView(request: $0) }
     }
 
-    private var kataCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            NavigationLink {
-                ChoosePracticeView { practice = $0 }
-            } label: {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text(kata.name).font(.title.weight(.heavy)).foregroundStyle(Color.ink)
-                        Spacer()
-                        Image(systemName: "chevron.forward")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(Color.mutedText)
-                    }
-                    Text("\(kata.moves) moves · \(kata.minutes) min")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.ink.opacity(0.9))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.chip, in: .rect(cornerRadius: 10))
-                }
-                .contentShape(.rect)
+    private var practiceCard: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Your kata")
+                    .font(.headline)
+                    .foregroundStyle(Color.mutedText)
+                Text(Kata.name)
+                    .font(.largeTitle.weight(.heavy))
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Label("\(Kata.stances.count) stances", systemImage: "figure.martial.arts")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.ink)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("\(kata.name), \(kata.moves) moves, \(kata.minutes) minutes")
-            .accessibilityHint("Choose a different kata")
+            .accessibilityElement(children: .combine)
 
-            Button {
-                practice = PracticeRequest(kata: kata, warmUp: warmUp)
+            NavigationLink {
+                StancesView()
             } label: {
-                Label("Start Practice", systemImage: "play.fill").font(.title3.bold())
+                Label("Start Practice", systemImage: "play.fill")
             }
             .buttonStyle(FilledButtonStyle())
-
-            Toggle("Warm up", isOn: $warmUp)
-                .font(.callout)
-                .foregroundStyle(Color.ink.opacity(0.9))
-                .tint(.signal)
+            .accessibilityHint("Shows the \(Kata.stances.count) stances")
         }
-        .padding(18)
-        .background(Color.card, in: .rect(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.hairline))
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: .rect(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.signal, lineWidth: 3))
     }
 
     private var greeting: LocalizedStringKey {

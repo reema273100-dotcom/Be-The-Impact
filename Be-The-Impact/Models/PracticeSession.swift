@@ -1,22 +1,20 @@
 import Foundation
 import SwiftData
 
-/// One finished practice. Stored on this iPhone only, with SwiftData.
+/// One finished stance practice. Stored on this iPhone only, with SwiftData.
 @Model
 final class PracticeSession {
-    var kataID: String
+    var stanceNumber: Int = 1
     var startedAt: Date
     var durationSeconds: Int
-    var warmedUp: Bool
 
-    init(kataID: String, startedAt: Date, durationSeconds: Int, warmedUp: Bool) {
-        self.kataID = kataID
+    init(stanceNumber: Int, startedAt: Date, durationSeconds: Int) {
+        self.stanceNumber = stanceNumber
         self.startedAt = startedAt
         self.durationSeconds = durationSeconds
-        self.warmedUp = warmedUp
     }
 
-    var kata: Kata { .with(id: kataID) }
+    var stance: Stance { Stance(number: stanceNumber) }
 }
 
 /// Numbers shown on Home and Progress, worked out from the saved sessions.
@@ -71,8 +69,8 @@ struct PracticeStats {
         return count
     }
 
-    func count(for kata: Kata) -> Int {
-        sessions.count { $0.kataID == kata.id }
+    func count(for stance: Stance) -> Int {
+        sessions.count { $0.stanceNumber == stance.number }
     }
 }
 
@@ -87,14 +85,13 @@ enum DemoData {
             for: PracticeSession.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
-        let samples: [(daysAgo: Int, kata: Int, seconds: Int)] = [
-            (0, 0, 260), (1, 0, 245), (2, 1, 320), (4, 0, 250), (7, 2, 275), (8, 0, 240),
+        let samples: [(daysAgo: Int, stance: Int, seconds: Int)] = [
+            (0, 1, 260), (1, 2, 245), (2, 1, 320), (4, 3, 250), (7, 1, 275), (8, 2, 240),
         ]
         for sample in samples {
             let date = Calendar.current.date(byAdding: .day, value: -sample.daysAgo, to: .now)!
             container.mainContext.insert(PracticeSession(
-                kataID: Kata.all[sample.kata].id, startedAt: date,
-                durationSeconds: sample.seconds, warmedUp: sample.daysAgo.isMultiple(of: 2)
+                stanceNumber: sample.stance, startedAt: date, durationSeconds: sample.seconds
             ))
         }
         return container

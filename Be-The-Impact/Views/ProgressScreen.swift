@@ -19,7 +19,7 @@ struct ProgressScreen: View {
                 } else {
                     WeekCard(stats: stats)
                     totals(stats)
-                    byKata(stats)
+                    byStance(stats)
                     recent
                 }
             }
@@ -33,7 +33,7 @@ struct ProgressScreen: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("No practice yet").font(.title2.bold()).foregroundStyle(Color.ink)
-            Text("Finish your first kata and it will show up here.")
+            Text("Finish your first stance and it will show up here.")
                 .font(.body)
                 .foregroundStyle(Color.mutedText)
             Button("Go to practice", action: goToPractice).buttonStyle(FilledButtonStyle())
@@ -68,16 +68,16 @@ struct ProgressScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func byKata(_ stats: PracticeStats) -> some View {
+    private func byStance(_ stats: PracticeStats) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel("By kata")
+            SectionLabel("By stance")
             VStack(spacing: 0) {
-                ForEach(Kata.all) { kata in
-                    if kata != Kata.all.first { divider }
+                ForEach(Kata.stances) { stance in
+                    if stance != Kata.stances.first { divider }
                     row {
-                        Text(kata.name).font(.headline).foregroundStyle(Color.ink)
+                        Text(stance.name).font(.headline).foregroundStyle(Color.ink)
                     } trailing: {
-                        Text("^[\(stats.count(for: kata)) session](inflect: true)")
+                        Text("^[\(stats.count(for: stance)) session](inflect: true)")
                     }
                 }
             }
@@ -92,7 +92,7 @@ struct ProgressScreen: View {
                 ForEach(sessions.prefix(10)) { session in
                     if session != sessions.first { divider }
                     row {
-                        Text(session.kata.name).font(.headline).foregroundStyle(Color.ink)
+                        Text(session.stance.name).font(.headline).foregroundStyle(Color.ink)
                         Text(session.startedAt, format: .dateTime.weekday(.wide).day().month())
                             .font(.subheadline)
                             .foregroundStyle(Color.mutedText)
