@@ -15,10 +15,12 @@ struct StanceCameraView: View {
         VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(LocalizedStringKey(stance.name))
 
-            // Camera placeholder: intentionally empty.
-            RoundedRectangle(cornerRadius: 24)
-                .strokeBorder(Color.outline, style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
+            // Camera placeholder: intentionally empty. The AI camera goes here.
+            RoundedRectangle(cornerRadius: 28)
+                .fill(Color.card)
+                .overlay(ViewfinderCorners().stroke(Color.signal, style: StrokeStyle(lineWidth: 6, lineCap: .round)).padding(18))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement()
                 .accessibilityLabel("Camera area")
 
             Button("Finish", action: finish).buttonStyle(FilledButtonStyle())
@@ -28,7 +30,6 @@ struct StanceCameraView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
         .background(Color.screen)
-        .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Couldn't save this practice", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
@@ -49,6 +50,25 @@ struct StanceCameraView: View {
             modelContext.delete(session)
             saveFailed = true
         }
+    }
+}
+
+/// Four corner brackets, like a camera viewfinder.
+private struct ViewfinderCorners: Shape {
+    func path(in rect: CGRect) -> Path {
+        let length = min(rect.width, rect.height) * 0.14
+        var path = Path()
+        for (corner, dx, dy) in [
+            (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0),
+            (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
+            (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0),
+            (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
+        ] {
+            path.move(to: CGPoint(x: corner.x, y: corner.y + dy * length))
+            path.addLine(to: corner)
+            path.addLine(to: CGPoint(x: corner.x + dx * length, y: corner.y))
+        }
+        return path
     }
 }
 

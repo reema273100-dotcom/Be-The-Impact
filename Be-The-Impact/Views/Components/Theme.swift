@@ -26,6 +26,14 @@ extension Color {
     static let signalSoft = Color(light: 0xFFDCC2, dark: 0xA18601)
     static let onSignalSoft = Color(light: 0x111111, dark: 0x0E0F12)
 
+    /// The practice card on Home: deep orange in light mode, graphite with a
+    /// yellow glow in dark mode. Text on it is white in both.
+    static let heroTop = Color(light: 0xC2410C, dark: 0x2A2B31)
+    static let heroBottom = Color(light: 0x9A3412, dark: 0x141519)
+    static let heroGlow = Color(light: 0xFFB27A, dark: 0xFFD400)
+    static let heroButton = Color(light: 0xFFFFFF, dark: 0xFFD400)
+    static let onHeroButton = Color(light: 0xB43C0B, dark: 0x0E0F12)
+
     init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { traits in
             UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
