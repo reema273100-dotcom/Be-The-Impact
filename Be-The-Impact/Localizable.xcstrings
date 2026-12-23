@@ -1,0 +1,87 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Continue" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متابعة"
+          }
+        }
+      }
+    },
+    "Hello, world!" : {},
+    "Learn and practice Kata" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعلُّم الكاتا والتدرُّب عليها"
+          }
+        }
+      }
+    },
+    "Movement feedback" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ملاحظات على الحركة"
+          }
+        }
+      }
+    },
+    "Real-time voice guidance" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "توجيه صوتي فوري"
+          }
+        }
+      }
+    },
+    "Short spoken cues as you move." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرشادات صوتية قصيرة أثناء الحركة."
+          }
+        }
+      }
+    },
+    "Step-by-step moves to sharpen your technique." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حركات خطوة بخطوة لتحسين الأداء."
+          }
+        }
+      }
+    },
+    "Welcome to\nKata Coach" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مرحبًا بك في\nKata Coach"
+          }
+        }
+      }
+    },
+    "Your camera checks your form, on your device only." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتحقق الكاميرا من وضعية الجسم، على جهازك فقط."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
