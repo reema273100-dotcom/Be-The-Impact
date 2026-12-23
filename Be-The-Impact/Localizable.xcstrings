@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Allow camera" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماح بالكاميرا"
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "ar" : {
@@ -21,12 +31,42 @@
         }
       }
     },
+    "Camera access" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوصول إلى الكاميرا"
+          }
+        }
+      }
+    },
+    "Camera is off" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكاميرا متوقفة"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "متابعة"
+          }
+        }
+      }
+    },
+    "Continue without camera" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المتابعة بدون الكاميرا"
           }
         }
       }
@@ -188,6 +228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "حان وقت التدريب"
+          }
+        }
+      }
+    },
+    "To get movement feedback, turn on the camera for Kata Coach in Settings." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لتلقّي الملاحظات على الحركة، يلزم تفعيل الكاميرا لتطبيق Kata Coach من الإعدادات."
           }
         }
       }

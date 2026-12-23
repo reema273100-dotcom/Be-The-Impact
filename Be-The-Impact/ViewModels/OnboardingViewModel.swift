@@ -10,7 +10,7 @@ import Observation
 @Observable
 final class OnboardingViewModel {
     enum Step {
-        case welcome, reminders, finished
+        case welcome, reminders, camera, finished
     }
 
     /// The reminder time, saved as minutes after midnight. Missing when reminders are off.
@@ -26,13 +26,21 @@ final class OnboardingViewModel {
     var reminderTime: Date
     var showsNotificationsOff = false
     private(set) var isSavingReminder = false
+    var showsCameraOff = false
+    private(set) var isRequestingCamera = false
 
     private let defaults: UserDefaults
     private let reminders: ReminderScheduling
+    private let camera: CameraPermitting
 
-    init(defaults: UserDefaults = .standard, reminders: ReminderScheduling = ReminderScheduler()) {
+    init(
+        defaults: UserDefaults = .standard,
+        reminders: ReminderScheduling = ReminderScheduler(),
+        camera: CameraPermitting = CameraPermission()
+    ) {
         self.defaults = defaults
         self.reminders = reminders
+        self.camera = camera
 
         practiceDays = Set(defaults.array(forKey: Self.practiceDaysKey) as? [Int] ?? [])
 
@@ -85,7 +93,27 @@ final class OnboardingViewModel {
             defaults.set(practiceDays.sorted(), forKey: Self.practiceDaysKey)
             defaults.set(weeklyGoal, forKey: Self.weeklyGoalKey)
         }
-        // Camera access comes next once it is built.
+        step = .camera
+    }
+
+    func backToReminders() {
+        step = .reminders
+    }
+
+    func allowCamera() async {
+        guard !isRequestingCamera else { return }
+        isRequestingCamera = true
+        defer { isRequestingCamera = false }
+
+        if await camera.request() {
+            finishCamera()
+        } else {
+            showsCameraOff = true
+        }
+    }
+
+    /// Also used for "Not now": iOS keeps the permission itself, so there is nothing to save.
+    func finishCamera() {
         step = .finished
     }
 }

@@ -17,6 +17,8 @@ struct RootView: View {
                 WelcomeView(onContinue: onboarding.finishWelcome)
             case .reminders:
                 RemindersView(onboarding: onboarding)
+            case .camera:
+                CameraAccessView(onboarding: onboarding)
             case .finished:
                 ContentView()
             }
