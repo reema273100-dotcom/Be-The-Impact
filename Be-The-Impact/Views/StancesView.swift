@@ -56,11 +56,16 @@ private struct StanceRow: View {
                     if timesPractised == 0 {
                         Text("Not practised yet")
                     } else {
-                        Label("Practised ^[\(timesPractised) time](inflect: true)", systemImage: "checkmark.circle.fill")
+                        Label {
+                            Text("Practised ^[\(timesPractised) time](inflect: true)")
+                        } icon: {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.signal)
+                        }
                     }
                 }
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(timesPractised == 0 ? Color.mutedText : Color.signal)
+                .foregroundStyle(timesPractised == 0 ? Color.mutedText : Color.ink)
+                .symbolRenderingMode(.palette)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.forward")

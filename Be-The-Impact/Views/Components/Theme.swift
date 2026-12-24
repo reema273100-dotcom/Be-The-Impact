@@ -19,20 +19,18 @@ extension Color {
     static let mutedText = Color(light: 0x55555C, dark: 0xA1A1A6)
     /// Accent: Signal yellow in dark mode, orange in light mode. Used for
     /// buttons, switches, borders and big numbers.
-    static let signal = Color(light: 0xC2410C, dark: 0xFFD400)
+    static let signal = Color(light: 0xFE5A1D, dark: 0xFFD400)
     /// Text and icons that sit on the accent.
-    static let onSignal = Color(light: 0xFFFFFF, dark: 0x0E0F12)
+    static let onSignal = Color(light: 0x0E0F12, dark: 0x0E0F12)
     /// Days already practised this week.
     static let signalSoft = Color(light: 0xFFDCC2, dark: 0xA18601)
     static let onSignalSoft = Color(light: 0x111111, dark: 0x0E0F12)
 
-    /// The practice card on Home: deep orange in light mode, graphite with a
-    /// yellow glow in dark mode. Text on it is white in both.
-    static let heroTop = Color(light: 0xC2410C, dark: 0x2A2B31)
-    static let heroBottom = Color(light: 0x9A3412, dark: 0x141519)
-    static let heroGlow = Color(light: 0xFFB27A, dark: 0xFFD400)
-    static let heroButton = Color(light: 0xFFFFFF, dark: 0xFFD400)
-    static let onHeroButton = Color(light: 0xB43C0B, dark: 0x0E0F12)
+    /// The practice card on Home: flat orange in light mode, graphite in dark.
+    static let heroFill = Color(light: 0xFE5A1D, dark: 0x1C1C1E)
+    static let onHero = Color(light: 0x0E0F12, dark: 0xFFFFFF)
+    static let heroButton = Color(light: 0x0E0F12, dark: 0xFFD400)
+    static let onHeroButton = Color(light: 0xFFFFFF, dark: 0x0E0F12)
 
     init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { traits in

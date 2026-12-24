@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// The week as a strip of 7 tall tiles. A practised day is filled and has a
+/// tick; today has a thick dark frame and a "Today" tag. So no day relies on
+/// colour alone.
 struct WeekCard: View {
     let stats: PracticeStats
 
@@ -7,40 +10,29 @@ struct WeekCard: View {
         let week = stats.week
         let practised = week.filter(\.isPractised)
 
-        VStack(alignment: .leading, spacing: 16) {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    title
-                    Spacer()
-                    count(practised.count)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    title
-                    count(practised.count)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(practised.count, format: .number)
+                    .font(.system(size: 56, weight: .black, design: .rounded))
+                    .foregroundStyle(Color.ink)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("of 7 days").font(.title3.bold()).foregroundStyle(Color.ink)
+                    Text("practised this week").font(.subheadline).foregroundStyle(Color.mutedText)
                 }
             }
-            HStack(spacing: 4) {
+            HStack(alignment: .bottom, spacing: 6) {
                 ForEach(week) { day in
-                    DayMark(day: day, letter: letter(for: day.date))
-                        .frame(maxWidth: .infinity)
+                    DayTile(day: day, letter: letter(for: day.date))
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: .rect(cornerRadius: 12))
+        .background(Color.card, in: .rect(cornerRadius: 24))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("This week: practised \(practised.count) of 7 days")
         .accessibilityValue(practised.map { $0.date.formatted(.dateTime.weekday(.wide)) }.formatted(.list(type: .and)))
-    }
-
-    private var title: some View {
-        Text("This week").font(.headline).foregroundStyle(Color.ink)
-    }
-
-    private func count(_ days: Int) -> some View {
-        Text("\(days) of 7 days").font(.subheadline).foregroundStyle(Color.mutedText)
     }
 
     private func letter(for date: Date) -> String {
@@ -48,35 +40,35 @@ struct WeekCard: View {
     }
 }
 
-/// A practised day shows a tick, so it doesn't rely on colour alone.
-/// Today has a thick ring; the letter sits under the circle.
-private struct DayMark: View {
+private struct DayTile: View {
     let day: PracticeStats.Day
     let letter: String
 
     var body: some View {
         VStack(spacing: 6) {
-            ZStack {
-                if day.isPractised {
-                    Circle().fill(day.isToday ? Color.signal : Color.signalSoft)
-                    Image(systemName: "checkmark")
-                        .font(.title3.weight(.heavy))
-                        .foregroundStyle(day.isToday ? Color.onSignal : Color.onSignalSoft)
-                } else {
-                    Circle().strokeBorder(Color.outline, lineWidth: 2)
-                }
+            Text("Today")
+                .font(.caption2.weight(.heavy))
+                .foregroundStyle(Color.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .opacity(day.isToday ? 1 : 0)
+
+            VStack(spacing: 10) {
+                Text(letter)
+                    .font(.title2.weight(.black))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Image(systemName: day.isPractised ? "checkmark" : "minus")
+                    .font(.headline.weight(.black))
+            }
+            .foregroundStyle(day.isPractised ? Color.onSignal : Color.mutedText)
+            .frame(maxWidth: .infinity, minHeight: 92)
+            .background(day.isPractised ? Color.signal : Color.chip, in: .rect(cornerRadius: 14))
+            .overlay {
                 if day.isToday {
-                    Circle().strokeBorder(Color.signal, lineWidth: 4)
+                    RoundedRectangle(cornerRadius: 14).strokeBorder(Color.ink, lineWidth: 3)
                 }
             }
-            .frame(maxWidth: 46)
-            .aspectRatio(1, contentMode: .fit)
-
-            Text(letter)
-                .font(.callout.weight(day.isToday ? .heavy : .semibold))
-                .foregroundStyle(day.isToday ? Color.ink : Color.mutedText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
         }
     }
 }
