@@ -9,7 +9,7 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
-    private enum Screen { case main, profile, settings }
+    private enum Screen { case main, progress, settings }
 
     @State private var screen = Screen.main
 
@@ -18,8 +18,7 @@ struct ContentView: View {
             Tab("Main", systemImage: "house", value: .main) {
                 HomeView()
             }
-            Tab("Profile", systemImage: "person", value: .profile) {
-                // Profile holds your progress.
+            Tab("Progress", systemImage: "chart.bar.fill", value: .progress) {
                 ProgressScreen { screen = .main }
             }
             Tab("Settings", systemImage: "gearshape", value: .settings) {

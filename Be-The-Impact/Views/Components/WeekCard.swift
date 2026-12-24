@@ -20,12 +20,7 @@ struct WeekCard: View {
                     Text("practised this week").font(.subheadline).foregroundStyle(Color.mutedText)
                 }
             }
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(week) { day in
-                    DayTile(day: day, letter: letter(for: day.date))
-                }
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            WeekStrip(stats: stats)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -33,6 +28,21 @@ struct WeekCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("This week: practised \(practised.count) of 7 days")
         .accessibilityValue(practised.map { $0.date.formatted(.dateTime.weekday(.wide)) }.formatted(.list(type: .and)))
+    }
+
+}
+
+/// The 7 day tiles on their own, for any card that shows the week.
+struct WeekStrip: View {
+    let stats: PracticeStats
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(stats.week) { day in
+                DayTile(day: day, letter: letter(for: day.date))
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func letter(for date: Date) -> String {
