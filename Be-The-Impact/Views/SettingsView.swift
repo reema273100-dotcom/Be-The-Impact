@@ -112,7 +112,7 @@ struct SettingsView: View {
     private func feedbackRow(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn)
             .foregroundStyle(Color.ink)
-            .tint(.signal)
+            .tint(.accent)
             .padding(.horizontal, 16)
             .frame(minHeight: 64)
     }
