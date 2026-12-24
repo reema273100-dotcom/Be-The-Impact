@@ -11,6 +11,7 @@ struct ProgressScreen: View {
     var body: some View {
         let _ = scenePhase
         let stats = PracticeStats(sessions: sessions)
+        NavigationStack {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 ScreenTitle("Progress")
@@ -29,6 +30,8 @@ struct ProgressScreen: View {
             .padding(.bottom, 24)
         }
         .background(Color.screen)
+        .toolbar(.hidden, for: .navigationBar)
+        }
     }
 
     private var emptyState: some View {
@@ -91,29 +94,53 @@ struct ProgressScreen: View {
         let most = max(1, Kata.stances.map { stats.count(for: $0) }.max() ?? 1)
         return VStack(alignment: .leading, spacing: 18) {
             Text("By stance").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
+            Text("Tap a stance for the coach's feedback")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.mutedText)
+                .padding(.top, -10)
             ForEach(Kata.stances) { stance in
                 let count = stats.count(for: stance)
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(stance.name).font(.headline).foregroundStyle(Color.ink)
-                        Spacer()
-                        Text("^[\(count) session](inflect: true)")
-                            .font(.headline)
-                            .foregroundStyle(count == 0 ? Color.mutedText : Color.ink)
-                    }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.chip)
-                            if count > 0 {
-                                Capsule().fill(Color.accent)
-                                    .frame(width: max(20, proxy.size.width * CGFloat(count) / CGFloat(most)))
+                let score = StanceFeedbackStore.latest(for: stance)?.score
+                NavigationLink {
+                    StanceFeedbackView(stance: stance)
+                } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) {
+                            Text(stance.name).font(.headline).foregroundStyle(Color.ink)
+                            if let score {
+                                Text("Score \(score)")
+                                    .font(.subheadline.weight(.heavy))
+                                    .foregroundStyle(Color.onSignal)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Color.signal, in: .capsule)
+                            }
+                            Spacer()
+                            Text("^[\(count) session](inflect: true)")
+                                .font(.headline)
+                                .foregroundStyle(count == 0 ? Color.mutedText : Color.ink)
+                            Image(systemName: "chevron.forward")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(Color.mutedText)
+                                .accessibilityHidden(true)
+                        }
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.chip)
+                                if count > 0 {
+                                    Capsule().fill(Color.accent)
+                                        .frame(width: max(20, proxy.size.width * CGFloat(count) / CGFloat(most)))
+                                }
                             }
                         }
+                        .frame(height: 18)
+                        .accessibilityHidden(true)
                     }
-                    .frame(height: 18)
-                    .accessibilityHidden(true)
+                    .frame(minHeight: 60)
+                    .contentShape(.rect)
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows the coach's feedback")
             }
         }
         .padding(18)
