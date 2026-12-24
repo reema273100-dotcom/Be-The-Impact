@@ -13,6 +13,8 @@ final class OnboardingViewModel {
         case welcome, reminders, camera, finished
     }
 
+    /// Set at the end of onboarding, so it shows only the first time.
+    static let finishedKey = "hasFinishedOnboarding"
     /// The reminder time, saved as minutes after midnight. Missing when reminders are off.
     static let reminderKey = "reminderMinutes"
     /// The chosen practice days as `Calendar` weekday numbers: 1 is Sunday, 7 is Saturday.
@@ -20,7 +22,7 @@ final class OnboardingViewModel {
     /// How many days a week the athlete wants to practice. Missing when no days were chosen.
     static let weeklyGoalKey = "weeklyGoal"
 
-    private(set) var step = Step.welcome
+    private(set) var step: Step
     private(set) var practiceDays: Set<Int>
     var weeklyGoal: Int { practiceDays.count }
     var reminderTime: Date
@@ -41,6 +43,7 @@ final class OnboardingViewModel {
         self.defaults = defaults
         self.reminders = reminders
         self.camera = camera
+        step = defaults.bool(forKey: Self.finishedKey) ? .finished : .welcome
 
         practiceDays = Set(defaults.array(forKey: Self.practiceDaysKey) as? [Int] ?? [])
 
@@ -112,8 +115,9 @@ final class OnboardingViewModel {
         }
     }
 
-    /// Also used for "Not now": iOS keeps the permission itself, so there is nothing to save.
+    /// Also used for "Not now": iOS keeps the camera permission itself.
     func finishCamera() {
+        defaults.set(true, forKey: Self.finishedKey)
         step = .finished
     }
 }

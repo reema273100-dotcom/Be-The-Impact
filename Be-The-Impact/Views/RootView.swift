@@ -7,7 +7,6 @@ import SwiftUI
 
 /// Decides what the app opens with: onboarding first, then the main app.
 struct RootView: View {
-    // Finishing isn't saved yet, so onboarding shows on every launch while it is being built.
     @State private var onboarding = OnboardingViewModel()
 
     var body: some View {

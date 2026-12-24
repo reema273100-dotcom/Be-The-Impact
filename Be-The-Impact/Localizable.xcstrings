@@ -22,6 +22,7 @@
       }
     },
     "Beginner" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -91,7 +92,9 @@
         }
       }
     },
-    "Hello, world!" : {},
+    "Hello, world!" : {
+
+    },
     "Learn and practice Kata" : {
       "localizations" : {
         "ar" : {
@@ -257,24 +260,6 @@
         "ar" : {
           "variations" : {
             "plural" : {
-              "zero" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "الهدف الأسبوعي: %lld أيام"
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "الهدف الأسبوعي: يوم واحد"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "الهدف الأسبوعي: يومان"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -287,10 +272,28 @@
                   "value" : "الهدف الأسبوعي: %lld يومًا"
                 }
               },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: يوم واحد"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "الهدف الأسبوعي: %lld يوم"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: يومان"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "الهدف الأسبوعي: %lld أيام"
                 }
               }
             }
