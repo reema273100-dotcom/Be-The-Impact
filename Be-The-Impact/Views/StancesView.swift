@@ -59,7 +59,7 @@ private struct StanceRow: View {
                         Label {
                             Text("Practised ^[\(timesPractised) time](inflect: true)")
                         } icon: {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.signal)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accent)
                         }
                     }
                 }

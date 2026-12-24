@@ -13,7 +13,7 @@ struct ProgressScreen: View {
         let stats = PracticeStats(sessions: sessions)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                ScreenTitle("Progress")
+                ScreenTitle("Profile")
                 if sessions.isEmpty {
                     emptyState
                 } else {
