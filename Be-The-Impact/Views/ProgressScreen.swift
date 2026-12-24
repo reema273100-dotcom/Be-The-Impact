@@ -57,7 +57,7 @@ struct ProgressScreen: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(value, format: .number)
                 .font(.largeTitle.weight(.heavy))
-                .foregroundStyle(Color.signal)
+                .foregroundStyle(Color.ink)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)

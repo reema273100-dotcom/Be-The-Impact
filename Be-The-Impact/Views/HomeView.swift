@@ -39,31 +39,21 @@ private struct PracticeHeroCard: View {
     let start: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(alignment: .bottom, spacing: 0) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("YOUR KATA")
-                        .font(.subheadline.weight(.heavy))
-                        .tracking(1.5)
-                    Text(Kata.name)
-                        .font(.system(.largeTitle, weight: .black))
-                        .fixedSize(horizontal: false, vertical: true)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) { chips }
-                        VStack(alignment: .leading, spacing: 8) { chips }
-                    }
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("YOUR KATA")
+                    .font(.subheadline.weight(.heavy))
+                    .tracking(1.5)
+                Text(Kata.name)
+                    .font(.system(.largeTitle, weight: .black))
+                    .fixedSize(horizontal: false, vertical: true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { chips }
+                    VStack(alignment: .leading, spacing: 8) { chips }
                 }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-
-                Image("KarateFigure")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 190)
-                    .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
-                    .accessibilityHidden(true)
             }
+            .foregroundStyle(Color.onHero)
+            .accessibilityElement(children: .combine)
 
             Button(action: start) {
                 Label("Start Practice", systemImage: "play.fill")
@@ -72,15 +62,8 @@ private struct PracticeHeroCard: View {
             .accessibilityHint("Shows the \(Kata.stances.count) stances")
         }
         .padding(22)
-        .background {
-            ZStack {
-                LinearGradient(colors: [.heroTop, .heroBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
-                RadialGradient(colors: [Color.heroGlow.opacity(0.45), .clear],
-                               center: .init(x: 0.85, y: 0.3), startRadius: 0, endRadius: 200)
-            }
-        }
-        .clipShape(.rect(cornerRadius: 28))
-        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Color.heroGlow.opacity(0.5), lineWidth: 1.5))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.heroFill, in: .rect(cornerRadius: 28))
     }
 
     @ViewBuilder private var chips: some View {
@@ -93,7 +76,7 @@ private struct PracticeHeroCard: View {
             .font(.headline)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.black.opacity(0.25), in: .capsule)
+            .overlay(Capsule().strokeBorder(Color.onHero, lineWidth: 2))
     }
 }
 
