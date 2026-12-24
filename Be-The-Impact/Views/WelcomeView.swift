@@ -14,7 +14,7 @@ struct WelcomeView: View {
             VStack(spacing: 48) {
                 Text("Welcome to\nKata Coach")
                     .font(.title.weight(.black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
 
@@ -48,10 +48,9 @@ struct WelcomeView: View {
                 .buttonStyle(FilledButtonStyle())
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .background(Color.night)
+                .background(Color.screen)
         }
-        .background(Color.night)
-        .preferredColorScheme(.dark)
+        .background(Color.screen)
     }
 }
 
@@ -71,14 +70,14 @@ private struct FeatureRow: View {
         layout {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.ink)
                 .frame(minWidth: 36)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(Color.mutedText)

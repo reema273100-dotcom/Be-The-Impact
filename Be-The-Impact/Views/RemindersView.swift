@@ -20,14 +20,14 @@ struct RemindersView: View {
 
                 Text("Practice reminders")
                     .font(.title.weight(.black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
 
                 // Only decoration, so at the largest text sizes it makes room for the choices.
                 if !typeSize.isAccessibilitySize {
                     Image(systemName: "bell")
                         .font(.system(size: 72, weight: .light))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 32)
                         .accessibilityHidden(true)
@@ -55,15 +55,14 @@ struct RemindersView: View {
                 .opacity(onboarding.practiceDays.isEmpty ? 0.4 : 1)
 
                 Button("Not now", action: onboarding.skipReminders)
-                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .white))
+                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
             }
             .disabled(onboarding.isSavingReminder)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .background(Color.night)
+            .background(Color.screen)
         }
-        .background(Color.night)
-        .preferredColorScheme(.dark)
+        .background(Color.screen)
         .alert("Notifications are off", isPresented: $onboarding.showsNotificationsOff) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
@@ -83,12 +82,12 @@ struct RemindersView: View {
         return layout {
             Text("Remind me at")
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
             DatePicker("Remind me at", selection: $onboarding.reminderTime, displayedComponents: .hourAndMinute)
                 .labelsHidden()
-                .tint(.signal)
+                .tint(.accent)
         }
         .padding(16)
         .background(Color.card, in: .rect(cornerRadius: 12))

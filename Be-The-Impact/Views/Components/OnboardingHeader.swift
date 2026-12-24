@@ -16,7 +16,7 @@ struct OnboardingHeader: View {
                 Button(action: onBack) {
                     Image(systemName: "chevron.backward")
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.ink)
                         .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                         .contentShape(.rect)
                 }

@@ -20,7 +20,7 @@ struct CameraAccessView: View {
 
                 Text("Camera access")
                     .font(.title.weight(.black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
 
                 VStack(spacing: 24) {
@@ -28,13 +28,13 @@ struct CameraAccessView: View {
                     if !typeSize.isAccessibilitySize {
                         Image(systemName: "camera")
                             .font(.system(size: 72, weight: .light))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.ink)
                             .accessibilityHidden(true)
                     }
 
                     Text("Your camera checks your form, on your device only.")
                         .font(.body)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.ink)
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, 16)
@@ -55,15 +55,14 @@ struct CameraAccessView: View {
                 .buttonStyle(FilledButtonStyle())
 
                 Button("Not now", action: onboarding.finishCamera)
-                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .white))
+                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
             }
             .disabled(onboarding.isRequestingCamera)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .background(Color.night)
+            .background(Color.screen)
         }
-        .background(Color.night)
-        .preferredColorScheme(.dark)
+        .background(Color.screen)
         .alert("Camera is off", isPresented: $onboarding.showsCameraOff) {
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

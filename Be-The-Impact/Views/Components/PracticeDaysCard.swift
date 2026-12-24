@@ -22,7 +22,7 @@ struct PracticeDaysCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Practice days")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
                 Group {
                     if goal == 0 {
@@ -53,7 +53,7 @@ struct PracticeDaysCard: View {
             VStack(spacing: 4) {
                 Text(localCalendar.veryShortStandaloneWeekdaySymbols[weekday - 1])
                     .font(.footnote.bold())
-                    .foregroundStyle(isSelected ? Color.night : .white)
+                    .foregroundStyle(isSelected ? Color.onSignal : Color.ink)
                     .frame(width: circle, height: circle)
                     .background {
                         if isSelected {
@@ -65,7 +65,7 @@ struct PracticeDaysCard: View {
                 // Shows the choice without relying on color.
                 Image(systemName: "checkmark")
                     .font(.caption2.weight(.heavy))
-                    .foregroundStyle(Color.signal)
+                    .foregroundStyle(Color.accent)
                     .opacity(isSelected ? 1 : 0)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
