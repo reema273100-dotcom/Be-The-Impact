@@ -18,7 +18,7 @@ struct StanceCameraView: View {
             // Camera placeholder: intentionally empty. The AI camera goes here.
             RoundedRectangle(cornerRadius: 28)
                 .fill(Color.card)
-                .overlay(ViewfinderCorners().stroke(Color.signal, style: StrokeStyle(lineWidth: 6, lineCap: .round)).padding(18))
+                .overlay(ViewfinderCorners().stroke(Color.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).padding(18))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement()
                 .accessibilityLabel("Camera area")
