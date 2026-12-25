@@ -9,8 +9,9 @@ import Observation
 
 @Observable
 class SessionSummaryViewModel {
-    
+
     // MARK: - Properties
+
     var summary = SessionSummary(
         movements: 33,
         repetitions: 2,
@@ -18,11 +19,11 @@ class SessionSummaryViewModel {
         focusPoints: [
             """
             During stance one
+
             You stood correctly at the beginning,
             looked in the right direction.
             """
         ],
         isSaved: true
-        
     )
 }

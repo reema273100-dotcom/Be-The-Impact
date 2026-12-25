@@ -3,9 +3,19 @@
 //  Be-The-Impact
 //
 //  Created by Lujain on 14/07/1448 AH.
-//
+
 import Foundation
 import Observation
+
+// MARK: - Performance Level
+
+enum PerformanceLevel: String {
+
+    case excellent = "Excellent"
+    case good = "Good performance"
+    case needsImprovement = "Needs improvement"
+    case requiresPractice = "Requires practice"
+}
 
 @Observable
 class FeedbackViewModel {
@@ -14,21 +24,26 @@ class FeedbackViewModel {
 
     var accuracy: Int = 90
 
-    var performanceStatus: String {
+    var performanceLevel: PerformanceLevel {
+
         switch accuracy {
 
         case 90...100:
-            return "Excellent"
+            return .excellent
 
         case 75..<90:
-            return "Good performance"
+            return .good
 
         case 50..<75:
-            return "Needs improvement"
+            return .needsImprovement
 
         default:
-            return "Requires practice"
+            return .requiresPractice
         }
+    }
+
+    var performanceStatus: String {
+        performanceLevel.rawValue
     }
 
     // MARK: - What Went Well
