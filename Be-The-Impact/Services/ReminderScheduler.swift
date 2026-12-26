@@ -8,15 +8,21 @@ import UserNotifications
 
 /// Behind a protocol so the view model can be tested without real notifications.
 protocol ReminderScheduling {
+    /// Shows the iOS prompt the first time. Returns false if notifications are not allowed.
+    func requestPermission() async -> Bool
     /// Asks for permission if needed, then sets a weekly reminder for each weekday (1 is Sunday). Returns false if notifications are not allowed.
     func schedule(on weekdays: Set<Int>, hour: Int, minute: Int) async -> Bool
     func cancel()
 }
 
 struct ReminderScheduler: ReminderScheduling {
+    func requestPermission() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true
+    }
+
     func schedule(on weekdays: Set<Int>, hour: Int, minute: Int) async -> Bool {
+        guard await requestPermission() else { return false }
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
 
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Time to practice")

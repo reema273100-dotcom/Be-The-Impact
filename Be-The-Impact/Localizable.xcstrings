@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Allow camera" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "السماح بالكاميرا"
-          }
-        }
-      }
-    },
     "Back" : {
       "localizations" : {
         "ar" : {
@@ -72,22 +62,12 @@
         }
       }
     },
-    "Continue without reminders" : {
+    "Get notifications that remind you to practice." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المتابعة بدون تذكيرات"
-          }
-        }
-      }
-    },
-    "Enable reminders" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تفعيل التذكيرات"
+            "value" : "إشعارات للتذكير بموعد التدريب."
           }
         }
       }
@@ -111,26 +91,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ملاحظات على الحركة"
-          }
-        }
-      }
-    },
-    "Not now" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ليس الآن"
-          }
-        }
-      }
-    },
-    "Notifications are off" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإشعارات متوقفة"
           }
         }
       }
@@ -165,16 +125,6 @@
         }
       }
     },
-    "Practice reminders" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تذكيرات التدريب"
-          }
-        }
-      }
-    },
     "Real-time voice guidance" : {
       "localizations" : {
         "ar" : {
@@ -185,22 +135,22 @@
         }
       }
     },
-    "Remind me at" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وقت التذكير"
-          }
-        }
-      }
-    },
     "Short spoken cues as you move." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "إرشادات صوتية قصيرة أثناء الحركة."
+          }
+        }
+      }
+    },
+    "Stay on track" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الاستمرار في التدريب"
           }
         }
       }
@@ -241,16 +191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لتلقّي الملاحظات على الحركة، يلزم تفعيل الكاميرا لتطبيق Kata Coach من الإعدادات."
-          }
-        }
-      }
-    },
-    "To get reminders, turn on notifications for Kata Coach in Settings." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لتلقّي التذكيرات، يلزم تفعيل إشعارات Kata Coach من الإعدادات."
           }
         }
       }

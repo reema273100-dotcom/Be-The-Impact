@@ -4,26 +4,28 @@
 //
 
 import SwiftUI
-import UIKit
 
-/// Onboarding step 1: the practice days, which set the weekly goal, and an optional reminder on them.
+/// Onboarding step 1: explains the reminders before iOS asks for notification permission.
 struct RemindersView: View {
-    @Bindable var onboarding: OnboardingViewModel
+    let onboarding: OnboardingViewModel
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 OnboardingHeader(step: 1, onBack: onboarding.backToWelcome)
 
-                Text("Practice reminders")
+                Text("Stay on track")
                     .font(.title.weight(.black))
                     .foregroundStyle(Color.ink)
                     .accessibilityAddTraits(.isHeader)
 
-                // Only decoration, so at the largest text sizes it makes room for the choices.
+                Text("Get notifications that remind you to practice.")
+                    .font(.body)
+                    .foregroundStyle(Color.ink)
+
+                // Only decoration, so at the largest text sizes it makes room for the explanation.
                 if !typeSize.isAccessibilitySize {
                     Image(systemName: "bell")
                         .font(.system(size: 72, weight: .light))
@@ -32,13 +34,6 @@ struct RemindersView: View {
                         .padding(.vertical, 32)
                         .accessibilityHidden(true)
                 }
-
-                PracticeDaysCard(
-                    selection: onboarding.practiceDays,
-                    goal: onboarding.weeklyGoal,
-                    onToggle: onboarding.togglePracticeDay
-                )
-                timeCard
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -46,51 +41,16 @@ struct RemindersView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 10) {
-                Button("Enable reminders") {
-                    Task { await onboarding.enableReminders() }
-                }
-                .buttonStyle(FilledButtonStyle())
-                .disabled(onboarding.practiceDays.isEmpty)
-                .opacity(onboarding.practiceDays.isEmpty ? 0.4 : 1)
-
-                Button("Not now", action: onboarding.skipReminders)
-                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
+            Button("Continue") {
+                Task { await onboarding.requestNotifications() }
             }
-            .disabled(onboarding.isSavingReminder)
+            .buttonStyle(FilledButtonStyle())
+            .disabled(onboarding.isRequestingNotifications)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
             .background(Color.screen)
         }
         .background(Color.screen)
-        .alert("Notifications are off", isPresented: $onboarding.showsNotificationsOff) {
-            Button("Open Settings") {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            }
-            Button("Continue without reminders", role: .cancel, action: onboarding.skipReminders)
-        } message: {
-            Text("To get reminders, turn on notifications for Kata Coach in Settings.")
-        }
-    }
-
-    private var timeCard: some View {
-        // At the largest text sizes the time moves below its label.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-
-        return layout {
-            Text("Remind me at")
-                .font(.headline)
-                .foregroundStyle(Color.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityHidden(true)
-            DatePicker("Remind me at", selection: $onboarding.reminderTime, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .tint(.accent)
-        }
-        .padding(16)
-        .background(Color.card, in: .rect(cornerRadius: 12))
     }
 }
 

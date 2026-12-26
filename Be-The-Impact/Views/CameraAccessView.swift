@@ -48,15 +48,10 @@ struct CameraAccessView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 10) {
-                Button("Allow camera") {
-                    Task { await onboarding.allowCamera() }
-                }
-                .buttonStyle(FilledButtonStyle())
-
-                Button("Not now", action: onboarding.finishCamera)
-                    .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
+            Button("Continue") {
+                Task { await onboarding.allowCamera() }
             }
+            .buttonStyle(FilledButtonStyle())
             .disabled(onboarding.isRequestingCamera)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
