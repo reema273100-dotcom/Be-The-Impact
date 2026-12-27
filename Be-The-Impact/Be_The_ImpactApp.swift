@@ -14,12 +14,12 @@ struct Be_The_ImpactApp: App {
         WindowGroup {
             #if DEBUG
             if DemoData.isRequested {
-                ContentView().modelContainer(DemoData.container)
+                RootView().modelContainer(DemoData.container)
             } else {
-                ContentView().modelContainer(for: PracticeSession.self)
+                RootView().modelContainer(for: PracticeSession.self)
             }
             #else
-            ContentView().modelContainer(for: PracticeSession.self)
+            RootView().modelContainer(for: PracticeSession.self)
             #endif
         }
     }
