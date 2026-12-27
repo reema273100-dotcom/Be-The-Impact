@@ -19,10 +19,10 @@ struct ProgressScreen: View {
                     emptyState
                 } else {
                     WeekRingCard(stats: stats)
+                    calendarLink
                     dayByDay(stats)
                     totals(stats)
                     byStance(stats)
-                    recent
                 }
             }
             .padding(.horizontal, 20)
@@ -38,8 +38,8 @@ struct ProgressScreen: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("No practice yet").font(.title2.bold()).foregroundStyle(Color.ink)
             Text("Finish your first stance and it will show up here.")
-                .font(.body)
-                .foregroundStyle(Color.mutedText)
+                .font(.title3)
+                .foregroundStyle(Color.ink)
             Button("Go to practice", action: goToPractice).buttonStyle(FilledButtonStyle())
         }
         .padding(18)
@@ -58,7 +58,7 @@ struct ProgressScreen: View {
 
     private func dayByDay(_ stats: PracticeStats) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Day by day").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
+            Text("Day by day").font(.title3.weight(.heavy)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             WeekStrip(stats: stats)
         }
         .padding(18)
@@ -90,14 +90,38 @@ struct ProgressScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var calendarLink: some View {
+        NavigationLink {
+            StreakCalendarView()
+        } label: {
+            HStack(spacing: 16) {
+                Image(systemName: "calendar")
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Color.onSignal)
+                    .frame(width: 52, height: 52)
+                    .background(Color.signal, in: .rect(cornerRadius: 14))
+                    .accessibilityHidden(true)
+                Text("Streak calendar")
+                    .font(.title3.weight(.heavy))
+                    .foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Color.ink)
+                    .accessibilityHidden(true)
+            }
+            .padding(16)
+            .frame(minHeight: 84)
+            .background(Color.card, in: .rect(cornerRadius: 24))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     private func byStance(_ stats: PracticeStats) -> some View {
         let most = max(1, Kata.stances.map { stats.count(for: $0) }.max() ?? 1)
         return VStack(alignment: .leading, spacing: 18) {
-            Text("By stance").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
-            Text("Tap a stance for the coach's feedback")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.mutedText)
-                .padding(.top, -10)
+            Text("By stance").font(.title3.weight(.heavy)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             ForEach(Kata.stances) { stance in
                 let count = stats.count(for: stance)
                 let score = StanceFeedbackStore.latest(for: stance)?.score
@@ -118,7 +142,7 @@ struct ProgressScreen: View {
                             Spacer()
                             Text("^[\(count) session](inflect: true)")
                                 .font(.headline)
-                                .foregroundStyle(count == 0 ? Color.mutedText : Color.ink)
+                                .foregroundStyle(Color.ink)
                             Image(systemName: "chevron.forward")
                                 .font(.headline.weight(.bold))
                                 .foregroundStyle(Color.mutedText)
@@ -141,53 +165,13 @@ struct ProgressScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows the coach's feedback")
+                .accessibilityInputLabels([Text(stance.name)])
             }
         }
         .padding(18)
         .background(Color.card, in: .rect(cornerRadius: 24))
     }
 
-    private var recent: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Recent practice").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
-            LazyVStack(spacing: 0) {
-                ForEach(sessions.prefix(10)) { session in
-                    if session != sessions.first { divider }
-                    row {
-                        Text(session.stance.name).font(.headline).foregroundStyle(Color.ink)
-                        Text(session.startedAt, format: .dateTime.weekday(.wide).day().month())
-                            .font(.subheadline)
-                            .foregroundStyle(Color.mutedText)
-                    } trailing: {
-                        Text(Duration.seconds(session.durationSeconds),
-                             format: .units(allowed: [.minutes, .seconds], width: .narrow))
-                    }
-                }
-            }
-            .background(Color.card, in: .rect(cornerRadius: 24))
-        }
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 16)
-    }
-
-    private func row(
-        @ViewBuilder leading: () -> some View, @ViewBuilder trailing: () -> some View
-    ) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout())
-        return layout {
-            VStack(alignment: .leading, spacing: 3) { leading() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            trailing().font(.subheadline).foregroundStyle(Color.mutedText)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .frame(minHeight: 60)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// This week's practice as a thick ring, with the streak beside it.
@@ -235,7 +219,7 @@ private struct WeekRingCard: View {
                 .font(.headline)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .overlay(Capsule().strokeBorder(Color.onHero, lineWidth: 2))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.onHero, lineWidth: 2))
         }
         .foregroundStyle(Color.onHero)
     }

@@ -76,7 +76,7 @@ private struct PracticeHeroCard: View {
             .font(.headline)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .overlay(Capsule().strokeBorder(Color.onHero, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.onHero, lineWidth: 2))
     }
 }
 

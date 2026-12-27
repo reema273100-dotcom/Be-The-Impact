@@ -18,14 +18,19 @@ struct StanceFeedbackView: View {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenTitle(LocalizedStringKey(stance.name))
                 Text("Practised ^[\(timesPractised) time](inflect: true)")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(Color.mutedText)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Color.ink)
                 if let feedback {
                     scoreCard(feedback)
                     wentWell(feedback)
                     fixNext(feedback)
                     Button {
-                        voice.speak(spokenText(feedback), slot: voiceSlot, language: .english, speed: speed)
+                        // With VoiceOver on, let VoiceOver say it so two voices don't overlap.
+                        if UIAccessibility.isVoiceOverRunning {
+                            AccessibilityNotification.Announcement(spokenText(feedback)).post()
+                        } else {
+                            voice.speak(spokenText(feedback), slot: voiceSlot, language: .english, speed: speed)
+                        }
                     } label: {
                         Label("Read it to me", systemImage: "speaker.wave.2.fill")
                     }

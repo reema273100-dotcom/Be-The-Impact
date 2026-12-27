@@ -10,10 +10,7 @@ struct StancesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenTitle(LocalizedStringKey(Kata.name))
-                Text("Pick a stance. The camera will watch and coach you.")
-                    .font(.title3)
-                    .foregroundStyle(Color.mutedText)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 8)
                 ForEach(Kata.stances) { stance in
                     NavigationLink {
                         StanceCameraView(stance: stance)
@@ -21,6 +18,7 @@ struct StancesView: View {
                         StanceRow(stance: stance, timesPractised: sessions.count { $0.stanceNumber == stance.number })
                     }
                     .buttonStyle(.plain)
+                    .accessibilityInputLabels([Text(stance.name)])
                 }
             }
             .padding(.horizontal, 20)
@@ -50,7 +48,7 @@ private struct StanceRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(stance.name)
-                    .font(.title3.bold())
+                    .font(.title2.weight(.heavy))
                     .foregroundStyle(Color.ink)
                 Group {
                     if timesPractised == 0 {
@@ -63,8 +61,8 @@ private struct StanceRow: View {
                         }
                     }
                 }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(timesPractised == 0 ? Color.mutedText : Color.ink)
+                .font(.headline)
+                .foregroundStyle(Color.ink)
                 .symbolRenderingMode(.palette)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

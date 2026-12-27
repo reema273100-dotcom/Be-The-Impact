@@ -9,14 +9,14 @@ extension Color {
     /// Old name for `screen`, kept so screens written with it still work.
     static let night = screen
     static let card = Color(light: 0xF4F4F6, dark: 0x1C1C1E)
-    static let chip = Color(light: 0xE6E6EB, dark: 0x2C2C2E)
-    static let hairline = Color(light: 0xD4D4DA, dark: 0x38383A)
+    static let chip = Color(light: 0xE6E6EB, dark: 0x2C2C2E, contrastLight: 0xD1D1D6, contrastDark: 0x48484A)
+    static let hairline = Color(light: 0xD4D4DA, dark: 0x38383A, contrastLight: 0x8E8E93, contrastDark: 0x8E8E93)
     static let segment = Color(light: 0xFFEB80, dark: 0x48484A)
     /// Unselected rings and empty days: 3:1 against cards in both modes.
-    static let outline = Color(light: 0x76767F, dark: 0x707075)
+    static let outline = Color(light: 0x76767F, dark: 0x707075, contrastLight: 0x3A3A40, contrastDark: 0xB0B0B5)
     /// Main text.
     static let ink = Color(light: 0x111111, dark: 0xFFFFFF)
-    static let mutedText = Color(light: 0x55555C, dark: 0xA1A1A6)
+    static let mutedText = Color(light: 0x55555C, dark: 0xA1A1A6, contrastLight: 0x2C2C30, contrastDark: 0xE5E5EA)
     /// Signal yellow in both modes, always with near-black text on it. Used
     /// as a fill for buttons, badges and practised days.
     static let signal = Color(light: 0xFFD400, dark: 0xFFD400)
@@ -36,8 +36,15 @@ extension Color {
     static let onHeroButton = Color(light: 0xFFFFFF, dark: 0x0E0F12)
 
     init(light: UInt32, dark: UInt32) {
+        self.init(light: light, dark: dark, contrastLight: light, contrastDark: dark)
+    }
+
+    /// Like `init(light:dark:)`, with stronger colours for Increase Contrast.
+    init(light: UInt32, dark: UInt32, contrastLight: UInt32, contrastDark: UInt32) {
         self.init(uiColor: UIColor { traits in
-            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? dark : light))
+            let high = traits.accessibilityContrast == .high
+            let isDark = traits.userInterfaceStyle == .dark
+            return UIColor(Color(hex: isDark ? (high ? contrastDark : dark) : (high ? contrastLight : light)))
         })
     }
 
@@ -87,9 +94,9 @@ struct SectionLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote.bold())
+            .font(.subheadline.weight(.heavy))
             .textCase(.uppercase)
-            .foregroundStyle(Color.mutedText)
+            .foregroundStyle(Color.ink)
             .padding(.leading, 4)
             .accessibilityAddTraits(.isHeader)
     }

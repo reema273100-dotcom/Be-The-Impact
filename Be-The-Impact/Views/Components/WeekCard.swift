@@ -15,10 +15,10 @@ struct WeekCard: View {
                 Text(practised.count, format: .number)
                     .font(.system(size: 56, weight: .black, design: .rounded))
                     .foregroundStyle(Color.ink)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("of 7 days").font(.title3.bold()).foregroundStyle(Color.ink)
-                    Text("practised this week").font(.subheadline).foregroundStyle(Color.mutedText)
-                }
+                Text("of 7 days\nthis week")
+                    .font(.title3.weight(.heavy))
+                    .foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             WeekStrip(stats: stats)
         }
@@ -57,7 +57,7 @@ private struct DayTile: View {
     var body: some View {
         VStack(spacing: 6) {
             Text("Today")
-                .font(.caption2.weight(.heavy))
+                .font(.subheadline.weight(.black))
                 .foregroundStyle(Color.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -71,7 +71,7 @@ private struct DayTile: View {
                 Image(systemName: day.isPractised ? "checkmark" : "minus")
                     .font(.headline.weight(.black))
             }
-            .foregroundStyle(day.isPractised ? Color.onSignal : Color.mutedText)
+            .foregroundStyle(day.isPractised ? Color.onSignal : Color.ink)
             .frame(maxWidth: .infinity, minHeight: 92)
             .background(day.isPractised ? Color.signal : Color.chip, in: .rect(cornerRadius: 14))
             .overlay {
