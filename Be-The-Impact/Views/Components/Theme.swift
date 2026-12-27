@@ -30,10 +30,10 @@ extension Color {
     static let onSignalSoft = Color(light: 0x111111, dark: 0x0E0F12)
 
     /// The practice card on Home: flat orange in light mode, graphite in dark.
-    static let heroFill = Color(light: 0xFFD400, dark: 0x1C1C1E)
-    static let onHero = Color(light: 0x0E0F12, dark: 0xFFFFFF)
-    static let heroButton = Color(light: 0x0E0F12, dark: 0xFFD400)
-    static let onHeroButton = Color(light: 0xFFFFFF, dark: 0x0E0F12)
+    static let heroFill = Color(light: 0xFFD400, dark: 0xFFD400)
+    static let onHero = Color(light: 0x0E0F12, dark: 0x0E0F12)
+    static let heroButton = Color(light: 0x0E0F12, dark: 0x0E0F12)
+    static let onHeroButton = Color(light: 0xFFFFFF, dark: 0xFFFFFF)
 
     init(light: UInt32, dark: UInt32) {
         self.init(light: light, dark: dark, contrastLight: light, contrastDark: dark)
