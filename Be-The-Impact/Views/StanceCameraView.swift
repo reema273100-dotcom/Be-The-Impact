@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// One stance. The empty area is where the AI camera goes (built by a
-/// teammate). Finish saves the practice so Progress keeps working.
+/// One stance with the live AI coach (from the KataCoachModel project).
+/// Finish saves the practice so Progress keeps working.
 struct StanceCameraView: View {
     let stance: Stance
 
@@ -10,18 +10,15 @@ struct StanceCameraView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var startedAt = Date()
     @State private var saveFailed = false
+    @StateObject private var camera = CameraPoseManager()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(LocalizedStringKey(stance.name))
 
-            // Camera placeholder: intentionally empty. The AI camera goes here.
-            RoundedRectangle(cornerRadius: 28)
-                .fill(Color.card)
-                .overlay(ViewfinderCorners().stroke(Color.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).padding(18))
+            CoachCameraView(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityElement()
-                .accessibilityLabel("Camera area")
+                .clipShape(RoundedRectangle(cornerRadius: 28))
 
             Button("Finish", action: finish).buttonStyle(FilledButtonStyle())
             Button("Stop without saving") { dismiss() }
@@ -50,25 +47,6 @@ struct StanceCameraView: View {
             modelContext.delete(session)
             saveFailed = true
         }
-    }
-}
-
-/// Four corner brackets, like a camera viewfinder.
-private struct ViewfinderCorners: Shape {
-    func path(in rect: CGRect) -> Path {
-        let length = min(rect.width, rect.height) * 0.14
-        var path = Path()
-        for (corner, dx, dy) in [
-            (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0),
-            (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
-            (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0),
-            (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
-        ] {
-            path.move(to: CGPoint(x: corner.x, y: corner.y + dy * length))
-            path.addLine(to: corner)
-            path.addLine(to: CGPoint(x: corner.x + dx * length, y: corner.y))
-        }
-        return path
     }
 }
 

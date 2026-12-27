@@ -1,0 +1,1137 @@
+import Foundation
+import Combine
+import CoreGraphics
+import AVFoundation
+import AudioToolbox
+import UIKit
+import MediaPipeTasksVision
+
+enum StanceStage: Int, CaseIterable {
+    case findBody = 0
+    // Move 1: Left Zenkutsu-dachi + Left Gedan-barai (Downward Block)
+    case move1Step = 1
+    case move1Knee = 2
+    case move1BackLeg = 3
+    case move1DownBlock = 4
+    // Move 2: Right Zenkutsu-dachi + Right Chudan Oi-zuki (Lunge Punch)
+    case move2Step = 5
+    case move2KneeAndBackLeg = 6
+    case move2PunchAndHold = 7
+    // Move 3: Turn 180° Right -> Right Zenkutsu-dachi + Right Gedan-barai (Downward Block)
+    case move3TurnAndStep = 8
+    case move3StanceAndBlock = 9
+    // Move 4: Stay Facing Right -> Step Left Forward -> Left Zenkutsu-dachi + Left Chudan Oi-zuki (Lunge Punch)
+    case move4StepForward = 10
+    case move4StanceAndPunch = 11
+    // Move 5: Turn 90° Left (Face Front/Camera) -> Left Zenkutsu-dachi + Left Gedan-barai (Downward Block)
+    case move5TurnAndStep = 12
+    case move5StanceAndBlock = 13
+    // Full Combo: Perform Moves 1 -> 2 -> 3 -> 4 -> 5 together in sequence
+    case comboResetYoi = 14
+    case comboMove1 = 15
+    case comboMove2 = 16
+    case comboMove3 = 17
+    case comboMove4 = 18
+    case comboMove5 = 19
+    case completed = 20
+
+    var title: String {
+        switch self {
+        case .findBody: return "READY POSITION (YOI)"
+        case .move1Step: return "MOVE 1 (1/4): ZENKUTSU-DACHI LEFT"
+        case .move1Knee: return "MOVE 1 (2/4): BEND FRONT KNEE"
+        case .move1BackLeg: return "MOVE 1 (3/4): LOCK BACK LEG"
+        case .move1DownBlock: return "MOVE 1 (4/4): GEDAN-BARAI (LEFT)"
+        case .move2Step: return "MOVE 2 (1/3): STEP RIGHT FORWARD"
+        case .move2KneeAndBackLeg: return "MOVE 2 (2/3): ZENKUTSU-DACHI RIGHT"
+        case .move2PunchAndHold: return "MOVE 2 (3/3): CHUDAN OI-ZUKI (RIGHT)"
+        case .move3TurnAndStep: return "MOVE 3 (1/2): TURN 180° RIGHT"
+        case .move3StanceAndBlock: return "MOVE 3 (2/2): GEDAN-BARAI (RIGHT)"
+        case .move4StepForward: return "MOVE 4 (1/2): STEP LEFT FORWARD"
+        case .move4StanceAndPunch: return "MOVE 4 (2/2): CHUDAN OI-ZUKI (LEFT)"
+        case .move5TurnAndStep: return "MOVE 5 (1/2): TURN 90° LEFT (FRONT)"
+        case .move5StanceAndBlock: return "MOVE 5 (2/2): GEDAN-BARAI (LEFT)"
+        case .comboResetYoi: return "COMBO (1/6): RETURN TO YOI"
+        case .comboMove1: return "COMBO (2/6): GEDAN-BARAI LEFT"
+        case .comboMove2: return "COMBO (3/6): OI-ZUKI RIGHT"
+        case .comboMove3: return "COMBO (4/6): GEDAN-BARAI RIGHT"
+        case .comboMove4: return "COMBO (5/6): OI-ZUKI LEFT"
+        case .comboMove5: return "COMBO (6/6): GEDAN-BARAI LEFT"
+        case .completed: return "HEIAN SHODAN MOVES 1–5 COMPLETE"
+        }
+    }
+}
+
+final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    @Published var statusText: String = "Face the camera in Yoi and step back until your full body is visible."
+    @Published var stageTitle: String = StanceStage.findBody.title
+    @Published var frontKneeAngle: Double = 0
+    @Published var backKneeAngle: Double = 0
+    @Published var isStanceValid: Bool = false
+    @Published var holdProgress: Double = 0.0
+
+    // Stage-aware badge labels & green indicators
+    @Published var leftKneeTitle: String = "Left Knee"
+    @Published var rightKneeTitle: String = "Right Knee"
+    @Published var leftTargetHint: String = "Target > 138°"
+    @Published var rightTargetHint: String = "Target > 138°"
+    @Published var bodyPoints: [CGPoint] = []
+    @Published var bufferSize: CGSize = CGSize(width: 480, height: 640)
+    @Published var frontKneeGood: Bool = false
+    @Published var backKneeGood: Bool = false
+
+    private let synthesizer = AVSpeechSynthesizer()
+    private let hapticGenerator = UINotificationFeedbackGenerator()
+    private var isCurrentlySpeaking: Bool = false
+
+    // 4-frame smoothing for responsive, lag-free updates
+    private var leftKneeHistory: [Double] = []
+    private var rightKneeHistory: [Double] = []
+    private var leftElbowHistory: [Double] = []
+    private var rightElbowHistory: [Double] = []
+    private var torsoHistory: [Double] = []
+    private var strideRatioHistory: [Double] = []
+    private let windowSize = 4
+
+    // Responsive motion detection
+    private var prevLeftKnee: Double?
+    private var prevRightKnee: Double?
+    private var prevStrideRatio: Double?
+    private var settledStartTime: Date?
+    private let settleDelaySeconds: TimeInterval = 0.25
+
+    // State machine & hold timers
+    private var currentStage: StanceStage = .findBody
+    private var stageEnteredTime: Date = Date()
+    private var stageSuccessStartTime: Date? = nil
+    private let briefMoveWindowSeconds: TimeInterval = 0.50
+    private let requiredHoldSeconds: TimeInterval = 1.2
+    private let finalHoldSeconds: TimeInterval = 1.6
+
+    // Event-driven speech tracking
+    private var lastSpokenCue: String = ""
+    private var lastSpokenTime: Date = .distantPast
+
+    private enum LandmarkIndex {
+        static let nose = 0
+        static let leftEar = 7
+        static let rightEar = 8
+        static let leftShoulder = 11
+        static let rightShoulder = 12
+        static let leftElbow = 13
+        static let rightElbow = 14
+        static let leftWrist = 15
+        static let rightWrist = 16
+        static let leftHip = 23
+        static let rightHip = 24
+        static let leftKnee = 25
+        static let rightKnee = 26
+        static let leftAnkle = 27
+        static let rightAnkle = 28
+    }
+
+    override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    // MARK: - AVSpeechSynthesizerDelegate
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        isCurrentlySpeaking = true
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        isCurrentlySpeaking = false
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        isCurrentlySpeaking = false
+    }
+
+    func resetLesson() {
+        currentStage = .findBody
+        stageEnteredTime = Date()
+        stageSuccessStartTime = nil
+        settledStartTime = nil
+        prevLeftKnee = nil
+        prevRightKnee = nil
+        prevStrideRatio = nil
+        leftKneeHistory.removeAll()
+        rightKneeHistory.removeAll()
+        leftElbowHistory.removeAll()
+        rightElbowHistory.removeAll()
+        torsoHistory.removeAll()
+        strideRatioHistory.removeAll()
+        lastSpokenCue = ""
+        lastSpokenTime = .distantPast
+
+        let resetCue = "Starting over. Face the camera in Yoi."
+        DispatchQueue.main.async {
+            self.stageTitle = StanceStage.findBody.title
+            self.statusText = resetCue
+            self.isStanceValid = false
+            self.holdProgress = 0
+            self.frontKneeGood = false
+            self.backKneeGood = false
+            self.leftKneeTitle = "Left Knee"
+            self.rightKneeTitle = "Right Knee"
+            self.leftTargetHint = "Target > 138°"
+            self.rightTargetHint = "Target > 138°"
+        }
+        speak(resetCue, interrupt: true)
+    }
+
+    /// Starts the lesson at the part of Heian Shodan that matches the
+    /// stance picked in the app: 1-5 are moves 1-5, 6 is the combination.
+    func startLesson(stance: Int) {
+        resetLesson()
+        let stages: [StanceStage] = [.findBody, .move2Step, .move3TurnAndStep, .move4StepForward, .move5TurnAndStep, .comboResetYoi]
+        guard stance >= 2, stance <= stages.count else { return }
+        let stage = stages[stance - 1]
+        currentStage = stage
+        stageEnteredTime = Date()
+        DispatchQueue.main.async { self.stageTitle = stage.title }
+        speak(stage.title.capitalized, interrupt: true)
+    }
+
+    func process(landmarks: [NormalizedLandmark], worldLandmarks: [Landmark], bufferSize: CGSize = CGSize(width: 480, height: 640)) {
+        guard landmarks.count >= 33,
+              worldLandmarks.count >= 33 else {
+            stageSuccessStartTime = nil
+            settledStartTime = nil
+            let msg = "Step back until your whole body is in view."
+            DispatchQueue.main.async {
+                if !self.bodyPoints.isEmpty { self.bodyPoints = [] }
+                if self.holdProgress != 0 { self.holdProgress = 0 }
+                if self.statusText != msg { self.statusText = msg }
+            }
+            speakIfChanged(msg)
+            return
+        }
+
+        let points = landmarks.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+
+        // Check ankles stay inside frame (preserve completion state when walking up to phone)
+        let leftAnkle2D = landmarks[LandmarkIndex.leftAnkle]
+        let rightAnkle2D = landmarks[LandmarkIndex.rightAnkle]
+        let anklesInFrame = (leftAnkle2D.visibility ?? 0) >= 0.20 &&
+                            (rightAnkle2D.visibility ?? 0) >= 0.20 &&
+                            leftAnkle2D.y > 0.05 && leftAnkle2D.y < 0.99 &&
+                            rightAnkle2D.y > 0.05 && rightAnkle2D.y < 0.99
+
+        if !anklesInFrame {
+            stageSuccessStartTime = nil
+            settledStartTime = nil
+            if currentStage != .findBody && currentStage != .completed {
+                currentStage = .findBody
+                stageEnteredTime = Date()
+            }
+            let msg = currentStage == .completed ? statusText : "Step back slightly so your feet stay in view."
+            let title = currentStage.title
+            DispatchQueue.main.async {
+                self.bufferSize = bufferSize
+                self.bodyPoints = points
+                if self.currentStage != .completed {
+                    if self.holdProgress != 0 { self.holdProgress = 0 }
+                    if self.stageTitle != title { self.stageTitle = title }
+                    if self.statusText != msg { self.statusText = msg }
+                }
+            }
+            if currentStage != .completed {
+                speakIfChanged(msg)
+            }
+            return
+        }
+
+        // 3D worldLandmarks
+        let leftShoulder = worldLandmarks[LandmarkIndex.leftShoulder]
+        let rightShoulder = worldLandmarks[LandmarkIndex.rightShoulder]
+        let leftElbow = worldLandmarks[LandmarkIndex.leftElbow]
+        let rightElbow = worldLandmarks[LandmarkIndex.rightElbow]
+        let leftWrist = worldLandmarks[LandmarkIndex.leftWrist]
+        let rightWrist = worldLandmarks[LandmarkIndex.rightWrist]
+
+        let leftHip = worldLandmarks[LandmarkIndex.leftHip]
+        let rightHip = worldLandmarks[LandmarkIndex.rightHip]
+        let leftKnee = worldLandmarks[LandmarkIndex.leftKnee]
+        let rightKnee = worldLandmarks[LandmarkIndex.rightKnee]
+        let leftAnkle = worldLandmarks[LandmarkIndex.leftAnkle]
+        let rightAnkle = worldLandmarks[LandmarkIndex.rightAnkle]
+
+        let rawLeftKnee = calculate3DAngle(a: leftHip, b: leftKnee, c: leftAnkle)
+        let rawRightKnee = calculate3DAngle(a: rightHip, b: rightKnee, c: rightAnkle)
+        let rawLeftElbow = calculate3DAngle(a: leftShoulder, b: leftElbow, c: leftWrist)
+        let rawRightElbow = calculate3DAngle(a: rightShoulder, b: rightElbow, c: rightWrist)
+        let rawTorso = calculate3DAngle(a: leftShoulder, b: leftHip, c: leftKnee)
+
+        // Multi-axis stride ratio
+        let legLength3D = max(
+            0.3,
+            distance3D(a: leftHip, b: leftKnee) + distance3D(a: leftKnee, b: leftAnkle)
+        )
+        let ankleDist3D = hypot(Double(leftAnkle.x - rightAnkle.x), Double(leftAnkle.z - rightAnkle.z))
+        let ratio3D = ankleDist3D / legLength3D
+
+        let leftHip2D = landmarks[LandmarkIndex.leftHip]
+        let rightHip2D = landmarks[LandmarkIndex.rightHip]
+        let leftKnee2D = landmarks[LandmarkIndex.leftKnee]
+        let legLength2D = max(
+            0.1,
+            hypot(Double(leftHip2D.x - leftKnee2D.x), Double(leftHip2D.y - leftKnee2D.y)) +
+            hypot(Double(leftKnee2D.x - leftAnkle2D.x), Double(leftKnee2D.y - leftAnkle2D.y))
+        )
+        let dx2D = abs(Double(leftAnkle2D.x - rightAnkle2D.x))
+        let dy2D = abs(Double(leftAnkle2D.y - rightAnkle2D.y))
+        let ratio2D = hypot(dx2D, dy2D) / legLength2D
+
+        let rawStrideRatio = max(ratio3D, ratio2D)
+
+        let smoothLeftKnee = smooth(rawLeftKnee, history: &leftKneeHistory)
+        let smoothRightKnee = smooth(rawRightKnee, history: &rightKneeHistory)
+        let smoothLeftElbow = smooth(rawLeftElbow, history: &leftElbowHistory)
+        let smoothRightElbow = smooth(rawRightElbow, history: &rightElbowHistory)
+        let smoothTorso = smooth(rawTorso, history: &torsoHistory)
+        let smoothStrideRatio = smooth(rawStrideRatio, history: &strideRatioHistory)
+
+        // MARK: - Scale-Invariant Left vs. Right Orientation (Mirrored Front-Camera Space)
+        let nose2D = landmarks[LandmarkIndex.nose]
+        let leftShoulder2D = landmarks[LandmarkIndex.leftShoulder]
+        let rightShoulder2D = landmarks[LandmarkIndex.rightShoulder]
+
+        let midShoulderX2D = Double(leftShoulder2D.x + rightShoulder2D.x) / 2.0
+        let midShoulderY2D = Double(leftShoulder2D.y + rightShoulder2D.y) / 2.0
+        let midHipY2D = Double(leftHip2D.y + rightHip2D.y) / 2.0
+
+        let torsoHeight2D = max(0.08, abs(midHipY2D - midShoulderY2D))
+        let shoulderWidth2D = abs(Double(leftShoulder2D.x - rightShoulder2D.x))
+        let shoulderAspect = shoulderWidth2D / torsoHeight2D
+
+        // Facing camera (Yoi)
+        let isFacingCamera = (shoulderWidth2D > 0.025) &&
+                             (abs(Double(nose2D.x) - midShoulderX2D) <= max(0.08, shoulderWidth2D * 0.95)) &&
+                             (smoothStrideRatio < 0.50)
+
+        // Turned LEFT (Moves 1 & 2)
+        let faceTurnedLeft = (Double(nose2D.x) >= midShoulderX2D - 0.035)
+        let torsoTurnedLeft = (shoulderAspect < 0.72) &&
+                              (Double(leftShoulder2D.x) >= Double(rightShoulder2D.x) - 0.16)
+
+        // Turned RIGHT (Moves 3 & 4 — 180° opposite direction)
+        let faceTurnedRight = (Double(nose2D.x) <= midShoulderX2D + 0.035)
+
+        // Lead-foot progression checks
+        // Move 2: Facing LEFT, right foot steps ahead of left foot
+        let rightFootSteppedForwardLeft = (Double(rightAnkle2D.x) > Double(leftAnkle2D.x) + 0.03) ||
+                                          (Double(rightAnkle.z) < Double(leftAnkle.z) - 0.08)
+
+        // Move 3: Facing RIGHT, right foot leads in front of left foot
+        let rightFootLeadRight = (Double(rightAnkle2D.x) < Double(leftAnkle2D.x) - 0.03) ||
+                                 (Double(rightAnkle.z) < Double(leftAnkle.z) - 0.08)
+
+        // Move 4: Facing RIGHT, left foot steps ahead of right foot
+        let leftFootSteppedForwardRight = (Double(leftAnkle2D.x) < Double(rightAnkle2D.x) - 0.03) ||
+                                          (Double(leftAnkle.z) < Double(rightAnkle.z) - 0.08)
+
+        // MARK: - Loose-Clothing / Sweater & Baggy-Pants Tolerant 3D Arm & Hand Checks
+        // Gedan-barai (Downward Block): tolerates loose sweater sleeves (>= 115°) and wider drop angle (20°–75°)
+        let leftArmDropAngle = calculate3DAngle(a: leftHip, b: leftShoulder, c: leftWrist)
+        let leftWristBelowShoulder = Double(leftWrist.y) > Double(leftShoulder.y) + 0.04
+        let isLeftDownBlock = (smoothLeftElbow >= 115) &&
+                              leftWristBelowShoulder &&
+                              (leftArmDropAngle >= 20.0 && leftArmDropAngle <= 75.0)
+
+        let rightArmDropAngle = calculate3DAngle(a: rightHip, b: rightShoulder, c: rightWrist)
+        let rightWristBelowShoulder = Double(rightWrist.y) > Double(rightShoulder.y) + 0.04
+        let isRightDownBlock = (smoothRightElbow >= 115) &&
+                               rightWristBelowShoulder &&
+                               (rightArmDropAngle >= 20.0 && rightArmDropAngle <= 75.0)
+
+        // Chudan Oi-zuki (Chest-level Lunge Punch): tolerates loose sweater sleeves (>= 120°)
+        let rightWristAtChestHeight = abs(Double(rightWrist.y) - Double(rightShoulder.y)) < 0.30
+        let rightWristExtended = distance3D(a: rightWrist, b: rightShoulder) > 0.30
+        let isRightPunchExtended = (smoothRightElbow >= 120) && rightWristAtChestHeight && rightWristExtended
+
+        let leftWristAtChestHeight = abs(Double(leftWrist.y) - Double(leftShoulder.y)) < 0.30
+        let leftWristExtended = distance3D(a: leftWrist, b: leftShoulder) > 0.30
+        let isLeftPunchExtended = (smoothLeftElbow >= 120) && leftWristAtChestHeight && leftWristExtended
+
+        // Chambered fist (Hikite): tolerates body/sweater occlusion when tucked on the hip
+        let leftWrist2D = landmarks[LandmarkIndex.leftWrist]
+        let isLeftChambered = (smoothLeftElbow < 112) ||
+                              (distance3D(a: leftWrist, b: leftHip) < 0.30) ||
+                              ((leftWrist2D.visibility ?? 0) < 0.45)
+
+        let rightWrist2D = landmarks[LandmarkIndex.rightWrist]
+        let isRightChambered = (smoothRightElbow < 112) ||
+                               (distance3D(a: rightWrist, b: rightHip) < 0.30) ||
+                               ((rightWrist2D.visibility ?? 0) < 0.45)
+
+        let isSettled = checkIfSettled(
+            leftKnee: smoothLeftKnee,
+            rightKnee: smoothRightKnee,
+            strideRatio: smoothStrideRatio
+        )
+
+        let stepResult = evaluateGuidedStep(
+            isFacingCamera: isFacingCamera,
+            torsoTurnedLeft: torsoTurnedLeft,
+            faceTurnedLeft: faceTurnedLeft,
+            faceTurnedRight: faceTurnedRight,
+            rightFootSteppedForwardLeft: rightFootSteppedForwardLeft,
+            rightFootLeadRight: rightFootLeadRight,
+            leftFootSteppedForwardRight: leftFootSteppedForwardRight,
+            leftKnee: smoothLeftKnee,
+            rightKnee: smoothRightKnee,
+            isLeftDownBlock: isLeftDownBlock,
+            isRightDownBlock: isRightDownBlock,
+            isRightPunchExtended: isRightPunchExtended,
+            isLeftPunchExtended: isLeftPunchExtended,
+            isLeftChambered: isLeftChambered,
+            isRightChambered: isRightChambered,
+            torsoAngle: smoothTorso,
+            strideRatio: smoothStrideRatio,
+            isSettled: isSettled
+        )
+
+        let newTitle = currentStage.title
+        let newValid = (currentStage == .completed)
+
+        let leftTitle: String
+        let rightTitle: String
+        let leftHint: String
+        let rightHint: String
+        let leftGood: Bool
+        let rightGood: Bool
+
+        // Baggy-pants / gi-trouser calibrated knee indicators:
+        // Bent front knee: 70°–152°, Straight back leg: >= 128°, Standing Yoi: >= 138°
+        switch currentStage {
+        case .findBody, .comboResetYoi:
+            leftTitle = "Left Knee"
+            rightTitle = "Right Knee"
+            leftHint = "Target > 138°"
+            rightHint = "Target > 138°"
+            leftGood = (smoothLeftKnee >= 138)
+            rightGood = (smoothRightKnee >= 138)
+        case .move1Step, .move1Knee, .move1BackLeg, .move1DownBlock, .move4StepForward, .move4StanceAndPunch, .move5TurnAndStep, .move5StanceAndBlock, .comboMove1, .comboMove4, .comboMove5, .completed:
+            leftTitle = "Left Front Knee"
+            rightTitle = "Right Back Knee"
+            leftHint = "Target 70°–152°"
+            rightHint = "Target > 128°"
+            leftGood = (smoothLeftKnee >= 70 && smoothLeftKnee <= 152)
+            rightGood = (smoothRightKnee >= 128)
+        case .move2Step, .move2KneeAndBackLeg, .move2PunchAndHold, .move3TurnAndStep, .move3StanceAndBlock, .comboMove2, .comboMove3:
+            leftTitle = "Left Back Knee"
+            rightTitle = "Right Front Knee"
+            leftHint = "Target > 128°"
+            rightHint = "Target 70°–152°"
+            leftGood = (smoothLeftKnee >= 128)
+            rightGood = (smoothRightKnee >= 70 && smoothRightKnee <= 152)
+        }
+
+        DispatchQueue.main.async {
+            self.bufferSize = bufferSize
+            self.bodyPoints = points
+            self.frontKneeAngle = smoothLeftKnee
+            self.backKneeAngle = smoothRightKnee
+            self.frontKneeGood = leftGood
+            self.backKneeGood = rightGood
+            self.leftKneeTitle = leftTitle
+            self.rightKneeTitle = rightTitle
+            self.leftTargetHint = leftHint
+            self.rightTargetHint = rightHint
+            self.holdProgress = stepResult.progress
+            if self.stageTitle != newTitle { self.stageTitle = newTitle }
+            if self.isStanceValid != newValid { self.isStanceValid = newValid }
+            if self.statusText != stepResult.message { self.statusText = stepResult.message }
+        }
+
+        if let cue = stepResult.spokenCue {
+            if stepResult.interrupt {
+                speak(cue, interrupt: true)
+            } else {
+                speakIfChanged(cue)
+            }
+        }
+    }
+
+    private func checkIfSettled(leftKnee: Double, rightKnee: Double, strideRatio: Double) -> Bool {
+        defer {
+            prevLeftKnee = leftKnee
+            prevRightKnee = rightKnee
+            prevStrideRatio = strideRatio
+        }
+
+        guard let pLeft = prevLeftKnee,
+              let pRight = prevRightKnee,
+              let pRatio = prevStrideRatio else {
+            settledStartTime = Date()
+            return false
+        }
+
+        let leftDelta = abs(leftKnee - pLeft)
+        let rightDelta = abs(rightKnee - pRight)
+        let ratioDelta = abs(strideRatio - pRatio)
+
+        let isMoving = (leftDelta > 11.0) || (rightDelta > 11.0) || (ratioDelta > 0.13)
+
+        if isMoving {
+            settledStartTime = nil
+            return false
+        }
+
+        let now = Date()
+        if settledStartTime == nil {
+            settledStartTime = now
+        }
+
+        return now.timeIntervalSince(settledStartTime!) >= settleDelaySeconds
+    }
+
+    private struct StepEvaluation {
+        let message: String
+        let progress: Double
+        let spokenCue: String?
+        let interrupt: Bool
+    }
+
+    private func evaluateGuidedStep(
+        isFacingCamera: Bool,
+        torsoTurnedLeft: Bool,
+        faceTurnedLeft: Bool,
+        faceTurnedRight: Bool,
+        rightFootSteppedForwardLeft: Bool,
+        rightFootLeadRight: Bool,
+        leftFootSteppedForwardRight: Bool,
+        leftKnee: Double,
+        rightKnee: Double,
+        isLeftDownBlock: Bool,
+        isRightDownBlock: Bool,
+        isRightPunchExtended: Bool,
+        isLeftPunchExtended: Bool,
+        isLeftChambered: Bool,
+        isRightChambered: Bool,
+        torsoAngle: Double,
+        strideRatio: Double,
+        isSettled: Bool
+    ) -> StepEvaluation {
+        let now = Date()
+        let justEnteredStage = now.timeIntervalSince(stageEnteredTime) < briefMoveWindowSeconds
+
+        if currentStage != .findBody && currentStage != .comboResetYoi && currentStage != .completed && (justEnteredStage || !isSettled) {
+            stageSuccessStartTime = nil
+            return StepEvaluation(
+                message: statusText,
+                progress: 0,
+                spokenCue: nil,
+                interrupt: false
+            )
+        }
+
+        switch currentStage {
+        case .findBody:
+            if !isFacingCamera || leftKnee < 138 || rightKnee < 138 {
+                stageSuccessStartTime = nil
+                let msg = "Stand straight in Yoi facing the camera."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            }
+            let msg = "I see you in Yoi. Hold still."
+            if let prog = checkHold(duration: 0.8) {
+                return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+            } else {
+                transitionTo(.move1Step)
+                let transition = "Move 1. Turn left into Zenkutsu-dachi, left front stance, and prepare your left foot forward."
+                return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+            }
+
+        // MARK: - MOVE 1 (Left Zenkutsu-dachi + Left Gedan-barai)
+        case .move1Step:
+            if !torsoTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Turn your shoulders and hips 90 degrees to your left."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Turn your head and face left to look over your left shoulder."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if strideRatio < 0.45 {
+                stageSuccessStartTime = nil
+                let msg = "Step your left foot forward into Zenkutsu-dachi."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Good left turn and step! Hold right there."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move1Knee)
+                    let transition = "Now bend your front left knee forward."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move1Knee:
+            if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Keep your face turned left looking over your front foot."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee > 152 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front left knee a bit more."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 70 {
+                stageSuccessStartTime = nil
+                let msg = "Too deep—come up a little bit."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Nice front knee bend. Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move1BackLeg)
+                    let transition = "Now straighten your back right leg."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move1BackLeg:
+            if leftKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your front left knee bent."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back right leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Stance looks good! Now set your hands."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move1DownBlock)
+                    let transition = "Gedan-barai! Left downward block. Angle your left arm down at 45 degrees and pull your right hikite to your hip."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move1DownBlock:
+            if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Keep your head and face looking left over your block."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your front left knee bent."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your back right leg straight."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftDownBlock {
+                stageSuccessStartTime = nil
+                let msg = "Angle your left arm forward and down at about 45 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your right hikite back tight onto your right hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Strong Gedan-barai! Hold Move 1."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move2Step)
+                    let transition = "Move 2. Stay facing left and step your right foot forward into Zenkutsu-dachi."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - MOVE 2 (Right Zenkutsu-dachi + Right Chudan Oi-zuki)
+        case .move2Step:
+            if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Keep your face turned left as you step your right foot forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !rightFootSteppedForwardLeft || strideRatio < 0.45 {
+                stageSuccessStartTime = nil
+                let msg = "Step your right foot forward past your left foot."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Good right step facing left! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move2KneeAndBackLeg)
+                    let transition = "Bend your front right knee and lock your back left leg."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move2KneeAndBackLeg:
+            if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Keep looking left over your front right knee."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee > 152 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front right knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 70 {
+                stageSuccessStartTime = nil
+                let msg = "Too deep—raise your hips slightly."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back left leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Great Zenkutsu-dachi! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move2PunchAndHold)
+                    let transition = "Chudan Oi-zuki! Right lunge punch straight forward at chest height, left hikite to your hip."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move2PunchAndHold:
+            if !faceTurnedLeft {
+                stageSuccessStartTime = nil
+                let msg = "Keep your face and eyes looking left along your punch."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your front right knee bent."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your back left leg straight."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightPunchExtended {
+                stageSuccessStartTime = nil
+                let msg = "Extend your right Oi-zuki straight forward at chest height."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your left hikite back onto your left hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if torsoAngle < 118 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your chest upright."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Strong Oi-zuki! Hold steady."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move3TurnAndStep)
+                    let transition = "Move 3. Turn 180 degrees to your right into Zenkutsu-dachi with your right foot forward."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - MOVE 3 (Turn 180° Right -> Right Zenkutsu-dachi + Right Gedan-barai)
+        case .move3TurnAndStep:
+            if !rightFootLeadRight || strideRatio < 0.45 {
+                stageSuccessStartTime = nil
+                let msg = "Turn 180 degrees to your right and step your right foot forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Good 180-degree right turn! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move3StanceAndBlock)
+                    let transition = "Gedan-barai! Right downward block. Bend your front right knee and lock your back left leg."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move3StanceAndBlock:
+            if rightKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front right knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 70 {
+                stageSuccessStartTime = nil
+                let msg = "Too deep—raise your hips slightly."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back left leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightDownBlock {
+                stageSuccessStartTime = nil
+                let msg = "Angle your right arm forward and down at about 45 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your left hikite tight onto your left hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Strong Move 3 Gedan-barai! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move4StepForward)
+                    let transition = "Move 4. Stay facing right and step your left foot forward into Zenkutsu-dachi."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - MOVE 4 (Stay Facing Right -> Left Zenkutsu-dachi + Left Chudan Oi-zuki)
+        case .move4StepForward:
+            if !faceTurnedRight {
+                stageSuccessStartTime = nil
+                let msg = "Keep facing right as you step your left foot forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !leftFootSteppedForwardRight || strideRatio < 0.45 {
+                stageSuccessStartTime = nil
+                let msg = "Step your left foot forward past your right foot."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Good left step facing right! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move4StanceAndPunch)
+                    let transition = "Chudan Oi-zuki! Left lunge punch straight forward at chest height, right hikite to your hip."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move4StanceAndPunch:
+            if !faceTurnedRight {
+                stageSuccessStartTime = nil
+                let msg = "Keep looking right along your left punch."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front left knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 70 {
+                stageSuccessStartTime = nil
+                let msg = "Too deep—come up slightly."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back right leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftPunchExtended {
+                stageSuccessStartTime = nil
+                let msg = "Extend your left Oi-zuki straight forward at chest height."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your right hikite back onto your right hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if torsoAngle < 118 {
+                stageSuccessStartTime = nil
+                let msg = "Keep your chest upright."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Awesome Move 4 Oi-zuki! Hold steady."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move5TurnAndStep)
+                    let transition = "Move 5. Turn 90 degrees left to face forward into Zenkutsu-dachi with your left foot forward."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - MOVE 5 (Turn 90° Left -> Face Forward -> Left Zenkutsu-dachi + Left Gedan-barai)
+        case .move5TurnAndStep:
+            if strideRatio < 0.45 {
+                stageSuccessStartTime = nil
+                let msg = "Turn 90° left to face forward and step your left foot into Zenkutsu-dachi."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Good turn toward the front! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move5StanceAndBlock)
+                    let transition = "Gedan-barai! Left downward block. Bend your front left knee and lock your back right leg."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move5StanceAndBlock:
+            if leftKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front left knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 70 {
+                stageSuccessStartTime = nil
+                let msg = "Too deep—come up slightly."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back right leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftDownBlock {
+                stageSuccessStartTime = nil
+                let msg = "Angle your left arm forward and down at about 45 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your right hikite back tight onto your right hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Great Move 5 Gedan-barai! Hold."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.comboResetYoi)
+                    let transition = "Awesome! Now let's combine all 5 moves in sequence. Return to Yoi facing the camera."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - FULL COMBO: MOVES 1 -> 2 -> 3 -> 4 -> 5 TOGETHER
+        case .comboResetYoi:
+            if !isFacingCamera || leftKnee < 138 || rightKnee < 138 {
+                stageSuccessStartTime = nil
+                let msg = "Return to Yoi facing the camera to start the 5-move combo."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            }
+            let msg = "Ready in Yoi! Hold still."
+            if let prog = checkHold(duration: 0.8) {
+                return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+            } else {
+                transitionTo(.comboMove1)
+                let transition = "Combo Move 1: Turn left into Zenkutsu-dachi, Gedan-barai!"
+                return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+            }
+
+        case .comboMove1:
+            let move1Ready = faceTurnedLeft &&
+                             (leftKnee >= 70 && leftKnee <= 154) &&
+                             (rightKnee >= 128) &&
+                             isLeftDownBlock &&
+                             isRightChambered
+
+            if !move1Ready {
+                stageSuccessStartTime = nil
+                let msg = "Combo Move 1: Left Zenkutsu-dachi, Gedan-barai angled down."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Combo Move 1 locked! Hold."
+                if let prog = checkHold(duration: 0.9) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.comboMove2)
+                    let transition = "Combo Move 2: Step right forward, Chudan Oi-zuki!"
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .comboMove2:
+            let move2Ready = faceTurnedLeft &&
+                             rightFootSteppedForwardLeft &&
+                             (rightKnee >= 70 && rightKnee <= 154) &&
+                             (leftKnee >= 128) &&
+                             isRightPunchExtended &&
+                             isLeftChambered
+
+            if !move2Ready {
+                stageSuccessStartTime = nil
+                let msg = "Combo Move 2: Right Zenkutsu-dachi, right Chudan Oi-zuki."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Combo Move 2 locked! Hold."
+                if let prog = checkHold(duration: 0.9) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.comboMove3)
+                    let transition = "Combo Move 3: Turn 180 degrees right, Gedan-barai!"
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .comboMove3:
+            let move3Ready = rightFootLeadRight &&
+                             (rightKnee >= 70 && rightKnee <= 154) &&
+                             (leftKnee >= 128) &&
+                             isRightDownBlock &&
+                             isLeftChambered
+
+            if !move3Ready {
+                stageSuccessStartTime = nil
+                let msg = "Combo Move 3: Right Zenkutsu-dachi, right Gedan-barai."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Combo Move 3 locked! Hold."
+                if let prog = checkHold(duration: 0.9) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.comboMove4)
+                    let transition = "Combo Move 4: Step left forward, Chudan Oi-zuki!"
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .comboMove4:
+            let move4Ready = faceTurnedRight &&
+                             leftFootSteppedForwardRight &&
+                             (leftKnee >= 70 && leftKnee <= 154) &&
+                             (rightKnee >= 128) &&
+                             isLeftPunchExtended &&
+                             isRightChambered
+
+            if !move4Ready {
+                stageSuccessStartTime = nil
+                let msg = "Combo Move 4: Left Zenkutsu-dachi, left Chudan Oi-zuki."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Combo Move 4 locked! Hold."
+                if let prog = checkHold(duration: 0.9) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.comboMove5)
+                    let transition = "Combo Move 5: Turn 90 degrees left to face forward, Gedan-barai!"
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .comboMove5:
+            let move5Ready = (leftKnee >= 70 && leftKnee <= 154) &&
+                             (rightKnee >= 128) &&
+                             isLeftDownBlock &&
+                             isRightChambered
+
+            if !move5Ready {
+                stageSuccessStartTime = nil
+                let msg = "Combo Move 5: Face forward, left Zenkutsu-dachi, left Gedan-barai."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Awesome 5-move combo! Hold your final Gedan-barai."
+                if let prog = checkHold(duration: finalHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    currentStage = .completed
+                    playStepLockFeedback(isFinal: true)
+                    let doneMsg = "Incredible! You completed Moves 1 through 5 and the full combination!"
+                    return StepEvaluation(message: doneMsg, progress: 1.0, spokenCue: doneMsg, interrupt: true)
+                }
+            }
+
+        case .completed:
+            return StepEvaluation(
+                message: "Incredible! You completed Moves 1 through 5 and the full combination!",
+                progress: 1.0,
+                spokenCue: nil,
+                interrupt: false
+            )
+        }
+    }
+
+    private func transitionTo(_ nextStage: StanceStage) {
+        currentStage = nextStage
+        stageEnteredTime = Date()
+        stageSuccessStartTime = nil
+        settledStartTime = nil
+        playStepLockFeedback(isFinal: false)
+    }
+
+    private func checkHold(duration: TimeInterval) -> Double? {
+        let now = Date()
+        if stageSuccessStartTime == nil {
+            stageSuccessStartTime = now
+        }
+        let elapsed = now.timeIntervalSince(stageSuccessStartTime!)
+        if elapsed >= duration {
+            stageSuccessStartTime = nil
+            return nil
+        }
+        return min(0.99, elapsed / duration)
+    }
+
+    private func playStepLockFeedback(isFinal: Bool) {
+        DispatchQueue.main.async {
+            self.hapticGenerator.notificationOccurred(.success)
+        }
+        AudioServicesPlaySystemSound(isFinal ? 1025 : 1057)
+    }
+
+    private func speakIfChanged(_ text: String) {
+        guard !isCurrentlySpeaking else { return }
+        let now = Date()
+        let isNewFeedback = (text != lastSpokenCue)
+        let isLongStuckReminder = now.timeIntervalSince(lastSpokenTime) >= 10.0
+
+        guard isNewFeedback || isLongStuckReminder else { return }
+        speak(text, interrupt: false)
+    }
+
+    private func speak(_ text: String, interrupt: Bool) {
+        lastSpokenCue = text
+        lastSpokenTime = Date()
+
+        // Phonetic pronunciation map for natural iOS TTS coaching calls
+        var spokenText = text
+        let pronunciations: [(pattern: String, replacement: String)] = [
+            ("\\bYoi\\b", "yoy"),
+            ("\\bZenkutsu-dachi\\b", "zen-koot-soo dah-chee"),
+            ("\\bGedan-barai\\b", "geh-dahn bah-rye"),
+            ("\\bChudan Oi-zuki\\b", "choo-dahn oy-zoo-kee"),
+            ("\\bOi-zuki\\b", "oy-zoo-kee"),
+            ("\\bhikite\\b", "hee-kee-teh")
+        ]
+        for entry in pronunciations {
+            spokenText = spokenText.replacingOccurrences(
+                of: entry.pattern,
+                with: entry.replacement,
+                options: [.regularExpression, .caseInsensitive]
+            )
+        }
+
+        DispatchQueue.main.async {
+            if interrupt && self.isCurrentlySpeaking {
+                self.synthesizer.stopSpeaking(at: .word)
+            }
+            let utterance = AVSpeechUtterance(string: spokenText)
+            utterance.rate = 0.50
+            utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            self.synthesizer.speak(utterance)
+        }
+    }
+
+    private func distance3D(a: Landmark, b: Landmark) -> Double {
+        let dx = Double(a.x - b.x)
+        let dy = Double(a.y - b.y)
+        let dz = Double(a.z - b.z)
+        return sqrt(dx * dx + dy * dy + dz * dz)
+    }
+
+    private func calculate3DAngle(
+        a: Landmark,
+        b: Landmark,
+        c: Landmark
+    ) -> Double {
+        let baX = Double(a.x - b.x)
+        let baY = Double(a.y - b.y)
+        let baZ = Double(a.z - b.z)
+
+        let bcX = Double(c.x - b.x)
+        let bcY = Double(c.y - b.y)
+        let bcZ = Double(c.z - b.z)
+
+        let dot = (baX * bcX) + (baY * bcY) + (baZ * bcZ)
+        let magBA = sqrt((baX * baX) + (baY * baY) + (baZ * baZ))
+        let magBC = sqrt((bcX * bcX) + (bcY * bcY) + (bcZ * bcZ))
+
+        guard magBA > 0, magBC > 0 else { return 0 }
+        let cosine = max(-1.0, min(1.0, dot / (magBA * magBC)))
+        return acos(cosine) * (180.0 / .pi)
+    }
+
+    private func smooth(_ value: Double, history: inout [Double]) -> Double {
+        history.append(value)
+        if history.count > windowSize {
+            history.removeFirst()
+        }
+        return history.reduce(0, +) / Double(history.count)
+    }
+}
