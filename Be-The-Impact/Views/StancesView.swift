@@ -1,89 +1,103 @@
-import SwiftData
 import SwiftUI
+import SwiftData
 
-/// The stances of Heian Shodan, shown full screen. Each one opens its camera screen.
 struct StancesView: View {
-    @Query private var sessions: [PracticeSession]
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedStance: Stance?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                ScreenTitle(LocalizedStringKey(Kata.name))
-                Text("Pick a stance. The camera will watch and coach you.")
-                    .font(.title3)
+                Text("Choose a move to practice with live camera coaching.")
+                    .font(.subheadline)
                     .foregroundStyle(Color.mutedText)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 6)
+
                 ForEach(Kata.stances) { stance in
-                    NavigationLink {
-                        StanceCameraView(stance: stance)
+                    Button {
+                        selectedStance = stance
                     } label: {
-                        StanceRow(stance: stance, timesPractised: sessions.count { $0.stanceNumber == stance.number })
+                        HStack(spacing: 14) {
+                            Text("\(stance.number)")
+                                .font(.title2.weight(.black))
+                                .foregroundStyle(Color.onSignal)
+                                .frame(width: 44, height: 44)
+                                .background(Color.signal, in: Circle())
+
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(stance.name)
+                                    .font(.headline)
+                                    .foregroundStyle(Color.ink)
+                                if !stance.subtitle.isEmpty {
+                                    Text(stance.subtitle)
+                                        .font(.caption)
+                                        .foregroundStyle(Color.mutedText)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            Image(systemName: "camera.fill")
+                                .font(.headline)
+                                .foregroundStyle(Color.accent)
+                        }
+                        .padding(16)
+                        .background(Color.card, in: .rect(cornerRadius: 18))
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            .padding(20)
         }
         .background(Color.screen)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(Kata.name)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Close", systemImage: "xmark") { dismiss() }
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Close") { dismiss() }
             }
+        }
+        .fullScreenCover(item: $selectedStance) { stance in
+            PracticeCameraSheet(stance: stance)
         }
     }
 }
 
-private struct StanceRow: View {
+/// Wraps your existing MediaPipe CoachScreen and saves the finished session to SwiftData.
+private struct PracticeCameraSheet: View {
     let stance: Stance
-    let timesPractised: Int
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @StateObject private var cameraManager = CameraPoseManager()
+    @State private var startedAt = Date()
 
     var body: some View {
-        HStack(spacing: 16) {
-            Text(stance.number, format: .number)
-                .font(.system(.title, weight: .black))
-                .foregroundStyle(Color.onSignal)
-                .frame(width: 60, height: 60)
-                .background(Color.signal, in: .rect(cornerRadius: 18))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(stance.name)
-                    .font(.title3.bold())
-                    .foregroundStyle(Color.ink)
-                Group {
-                    if timesPractised == 0 {
-                        Text("Not practised yet")
-                    } else {
-                        Label {
-                            Text("Practised ^[\(timesPractised) time](inflect: true)")
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accent)
-                        }
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(timesPractised == 0 ? Color.mutedText : Color.ink)
-                .symbolRenderingMode(.palette)
+        ZStack(alignment: .topTrailing) {
+            CoachScreen(
+                cameraManager: cameraManager,
+                coach: cameraManager.coach
+            )
+
+            Button {
+                let seconds = max(1, Int(Date().timeIntervalSince(startedAt)))
+                let session = PracticeSession(
+                    stanceNumber: stance.number,
+                    startedAt: startedAt,
+                    durationSeconds: seconds
+                )
+                modelContext.insert(session)
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.headline.bold())
+                    .foregroundStyle(.white)
+                    .padding(12)
+                    .background(Color.black.opacity(0.65), in: Circle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.forward")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(Color.mutedText)
-                .accessibilityHidden(true)
+            .padding(.top, 52)
+            .padding(.trailing, 18)
+            .accessibilityLabel("Finish and save \(stance.name)")
         }
-        .padding(16)
-        .frame(minHeight: 96)
-        .background(Color.card, in: .rect(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.hairline, lineWidth: 1))
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .onAppear {
+            cameraManager.coach.start(stanceNumber: stance.number)
+        }
     }
 }
-
-#if DEBUG
-#Preview {
-    NavigationStack { StancesView() }.modelContainer(DemoData.container)
-}
-#endif
