@@ -29,7 +29,7 @@ struct StanceFeedbackView: View {
                         if UIAccessibility.isVoiceOverRunning {
                             AccessibilityNotification.Announcement(spokenText(feedback)).post()
                         } else {
-                            voice.speak(spokenText(feedback), slot: voiceSlot, language: .english, speed: speed)
+                            voice.speak(spokenText(feedback), slot: voiceSlot, language: AppText.language, speed: speed)
                         }
                     } label: {
                         Label("Read it to me", systemImage: "speaker.wave.2.fill")
@@ -71,7 +71,7 @@ struct StanceFeedbackView: View {
             }
             .frame(width: 170, height: 170)
             .padding(11)
-            Text(verdict(feedback.score))
+            Text(LocalizedStringKey(verdict(feedback.score)))
                 .font(.title2.weight(.black))
         }
         .foregroundStyle(Color.onHero)
@@ -79,7 +79,7 @@ struct StanceFeedbackView: View {
         .frame(maxWidth: .infinity)
         .background(Color.heroFill, in: .rect(cornerRadius: 28))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(feedback.isSample ? "Sample. " : "")Score \(feedback.score) of 100. \(verdict(feedback.score))")
+        .accessibilityLabel((feedback.isSample ? AppText.string("Sample.") + " " : "") + AppText.format("Score %lld of 100.", feedback.score) + " " + AppText.string(verdict(feedback.score)))
     }
 
     private func wentWell(_ feedback: StanceFeedback) -> some View {
@@ -87,7 +87,7 @@ struct StanceFeedbackView: View {
             Text("What went well").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
             ForEach(feedback.wentWell, id: \.self) { line in
                 Label {
-                    Text(line).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
+                    Text(LocalizedStringKey(line)).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
                 } icon: {
                     Image(systemName: "checkmark")
                         .font(.headline.weight(.black))
@@ -107,7 +107,7 @@ struct StanceFeedbackView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Fix next", systemImage: "arrow.turn.down.right")
                 .font(.title3.weight(.heavy))
-            Text(feedback.fixNext)
+            Text(LocalizedStringKey(feedback.fixNext))
                 .font(.title2.weight(.bold))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -150,7 +150,9 @@ struct StanceFeedbackView: View {
     }
 
     private func spokenText(_ feedback: StanceFeedback) -> String {
-        "Score \(feedback.score). Went well: \(feedback.wentWell.joined(separator: ". ")). Fix next: \(feedback.fixNext)."
+        AppText.format("Score %lld.", feedback.score) + " "
+            + AppText.string("Went well:") + " " + feedback.wentWell.map(AppText.string).joined(separator: ". ") + ". "
+            + AppText.string("Fix next:") + " " + AppText.string(feedback.fixNext) + "."
     }
 }
 

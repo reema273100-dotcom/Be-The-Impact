@@ -22,7 +22,7 @@ struct HomeView: View {
         .background(Color.screen)
         // Full screen, so the tab bar is untouched and comes back on close.
         .fullScreenCover(isPresented: $isPractising) {
-            NavigationStack { StancesView() }
+            NavigationStack { StancesView() }.appLanguage()
         }
     }
 
@@ -44,7 +44,7 @@ private struct PracticeHeroCard: View {
                 Text("YOUR KATA")
                     .font(.subheadline.weight(.heavy))
                     .tracking(1.5)
-                Text(Kata.name)
+                Text(LocalizedStringKey(Kata.name))
                     .font(.system(.largeTitle, weight: .black))
                     .fixedSize(horizontal: false, vertical: true)
             }

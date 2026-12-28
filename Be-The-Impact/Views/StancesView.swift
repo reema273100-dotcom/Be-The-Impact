@@ -18,7 +18,7 @@ struct StancesView: View {
                         StanceRow(stance: stance, timesPractised: sessions.count { $0.stanceNumber == stance.number })
                     }
                     .buttonStyle(.plain)
-                    .accessibilityInputLabels([Text(stance.name)])
+                    .accessibilityInputLabels([Text(LocalizedStringKey(stance.name)), Text(verbatim: stance.name)])
                 }
             }
             .padding(.horizontal, 20)
@@ -47,11 +47,11 @@ private struct StanceRow: View {
                 .background(Color.signal, in: .rect(cornerRadius: 18))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(stance.name)
+                Text(LocalizedStringKey(stance.name))
                     .font(.title2.weight(.heavy))
                     .foregroundStyle(Color.ink)
                 if !stance.subtitle.isEmpty {
-                    Text(stance.subtitle)
+                    Text(LocalizedStringKey(stance.subtitle))
                         .font(.headline)
                         .foregroundStyle(Color.ink)
                 }

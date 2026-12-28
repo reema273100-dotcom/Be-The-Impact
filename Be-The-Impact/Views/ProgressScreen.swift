@@ -130,7 +130,7 @@ struct ProgressScreen: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 10) {
-                            Text(stance.name).font(.headline).foregroundStyle(Color.ink)
+                            Text(LocalizedStringKey(stance.name)).font(.headline).foregroundStyle(Color.ink)
                             if let score {
                                 Text("Score \(score)")
                                     .font(.subheadline.weight(.heavy))
@@ -165,7 +165,7 @@ struct ProgressScreen: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Shows the coach's feedback")
-                .accessibilityInputLabels([Text(stance.name)])
+                .accessibilityInputLabels([Text(LocalizedStringKey(stance.name)), Text(verbatim: stance.name)])
             }
         }
         .padding(18)

@@ -34,6 +34,7 @@ struct WeekCard: View {
 
 /// The 7 day tiles on their own, for any card that shows the week.
 struct WeekStrip: View {
+    @Environment(\.locale) private var locale
     let stats: PracticeStats
 
     var body: some View {
@@ -46,7 +47,9 @@ struct WeekStrip: View {
     }
 
     private func letter(for date: Date) -> String {
-        stats.calendar.veryShortStandaloneWeekdaySymbols[stats.calendar.component(.weekday, from: date) - 1]
+        var calendar = stats.calendar
+        calendar.locale = locale
+        return calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: date) - 1]
     }
 }
 

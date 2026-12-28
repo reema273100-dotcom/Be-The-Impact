@@ -24,6 +24,8 @@ struct CoachScreen: View {
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
+            // The camera and skeleton never mirror for Arabic, so left and right stay true.
+            .environment(\.layoutDirection, .leftToRight)
 
             // 2. Real-time skeleton tracking overlay (Face + Hands + Body)
             SkeletonOverlayView(
@@ -36,6 +38,8 @@ struct CoachScreen: View {
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
+            // The camera and skeleton never mirror for Arabic, so left and right stay true.
+            .environment(\.layoutDirection, .leftToRight)
 
             // 3. High-contrast HUD
             VStack(spacing: 14) {
@@ -53,6 +57,7 @@ struct CoachScreen: View {
                         isGood: coach.backKneeGood && coach.backKneeAngle > 0
                     )
                 }
+                .environment(\.layoutDirection, .leftToRight)
                 .padding(.top, 12)
 
                 Spacer()
@@ -73,7 +78,7 @@ struct CoachScreen: View {
                         .tint(coach.isStanceValid ? .green : .yellow)
                         .scaleEffect(x: 1, y: 2.0, anchor: .center)
                         .padding(.horizontal, 8)
-                        .accessibilityLabel("Hold progress \(Int(coach.holdProgress * 100)) percent")
+                        .accessibilityLabel(Text("Hold progress \(Int(coach.holdProgress * 100)) percent"))
 
                     Button {
                         if let stanceNumber {
@@ -91,7 +96,7 @@ struct CoachScreen: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .padding(.top, 4)
-                    .accessibilityLabel(stanceNumber == nil ? "Practice Again. Resets the lesson back to step 1." : "Practice Again. Starts this move over.")
+                    .accessibilityLabel(stanceNumber == nil ? Text("Practice Again. Resets the lesson back to step 1.") : Text("Practice Again. Starts this move over."))
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
@@ -296,7 +301,7 @@ private struct AngleBadge: View {
                 )
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title): \(angle > 0 ? "\(Int(angle.rounded())) degrees" : "not detected"). \(targetHint)")
+        .accessibilityLabel(title + ": " + (angle > 0 ? AppText.format("%lld degrees", Int(angle.rounded())) : AppText.string("not detected")) + ". " + targetHint)
     }
 }
 

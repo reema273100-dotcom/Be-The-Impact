@@ -6,6 +6,7 @@ import SwiftUI
 struct StreakCalendarView: View {
     @Query private var sessions: [PracticeSession]
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
     @State private var month = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
 
     private let calendar = Calendar.current
@@ -112,6 +113,8 @@ struct StreakCalendarView: View {
     }
 
     private var weekdayLetters: [String] {
+        var calendar = calendar
+        calendar.locale = locale
         let symbols = calendar.veryShortStandaloneWeekdaySymbols
         let start = calendar.firstWeekday - 1
         return Array(symbols[start...] + symbols[..<start])
