@@ -137,13 +137,15 @@ final class VoiceCommandListener: ObservableObject {
     private var silenceTimer: Timer?
     private var latestText = ""
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var restartTimer: Timer?
     private var lastCommandAt = Date.distantPast
     private var running = false
+    /// Which recognition task is the current one, so a cancelled one is ignored.
+    private var taskID = 0
 
     func start(language: CoachLanguage) {
         guard !running else { return }
@@ -168,6 +170,13 @@ final class VoiceCommandListener: ObservableObject {
 
     func stop() {
         running = false
+        taskID += 1
+        // These hold on to the practice screen and its camera. Letting go here frees
+        // them, so the next practice doesn't open on top of the last one.
+        onCommand = nil
+        onNotUnderstood = nil
+        isCoachSpeaking = { false }
+        isCoachSayingCommands = { false }
         restartTimer?.invalidate()
         restartTimer = nil
         silenceTimer?.invalidate()
@@ -183,8 +192,9 @@ final class VoiceCommandListener: ObservableObject {
         state = .off
     }
 
-    private func beginListening() {
-        guard running, let recognizer, recognizer.isAvailable else {
+    private func beginListening(attempt: Int = 1) {
+        guard running else { return }
+        guard let recognizer, recognizer.isAvailable else {
             state = .unavailable("Speech recognition unavailable")
             return
         }
@@ -200,6 +210,22 @@ final class VoiceCommandListener: ObservableObject {
             CoachLog.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
         }
         let format = input.outputFormat(forBus: 0)
+        // Right after another practice the microphone may not be ready and reports 0 Hz.
+        // Installing a tap with that format crashes the app, so try again shortly. If it
+        // never gets ready, practice goes on without voice commands.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            CoachLog.audio.error("Microphone not ready, attempt \(attempt, privacy: .public)")
+            engine = AVAudioEngine()
+            guard attempt < 6 else {
+                state = .unavailable("Microphone unavailable")
+                return
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                self?.beginListening(attempt: attempt + 1)
+            }
+            return
+        }
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.request?.append(buffer)
@@ -219,6 +245,8 @@ final class VoiceCommandListener: ObservableObject {
     /// Recognition tasks are limited to about a minute, so start a fresh one often.
     private func startTask() {
         guard running, let recognizer else { return }
+        taskID += 1
+        let id = taskID
         task?.cancel()
         request?.endAudio()
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -235,9 +263,13 @@ final class VoiceCommandListener: ObservableObject {
             let failed = error != nil || (result?.isFinal ?? false)
             if let error { CoachLog.audio.debug("Recognition ended: \(error.localizedDescription, privacy: .public)") }
             Task { @MainActor in
-                guard let self else { return }
+                // Cancelling a task also reports an error. Without this check, that error
+                // would restart the new task, which cancels it, and so on without end.
+                guard let self, id == self.taskID else { return }
                 if !guesses.isEmpty { self.heard(guesses) }
-                if failed, self.running { self.startTask() }
+                guard failed else { return }
+                try? await Task.sleep(for: .milliseconds(300))
+                if self.running, id == self.taskID { self.startTask() }
             }
         }
         restartTimer?.invalidate()

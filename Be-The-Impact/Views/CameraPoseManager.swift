@@ -65,7 +65,9 @@ nonisolated final class PoseInferenceWorker: NSObject, AVCaptureVideoDataOutputS
         let currentMs = Int(CACurrentMediaTime() * 1000)
 
         lock.lock()
-        guard !isProcessing, (currentMs - lastTimestampMs) >= 80 else {
+        // If a frame never comes back, carry on after 2 seconds instead of waiting forever.
+        let sinceLast = currentMs - lastTimestampMs
+        guard sinceLast >= 80, !isProcessing || sinceLast >= 2000 else {
             lock.unlock()
             return
         }
@@ -93,7 +95,9 @@ nonisolated final class PoseInferenceWorker: NSObject, AVCaptureVideoDataOutputS
 private final class CameraSessionController: @unchecked Sendable {
     let captureSession = AVCaptureSession()
     let videoOutput = AVCaptureVideoDataOutput()
-    let sessionQueue = DispatchQueue(label: "com.katacoach.camera.queue", qos: .userInitiated)
+    /// One queue for every practice, so the last camera has stopped before the next starts.
+    private static let sharedQueue = DispatchQueue(label: "com.katacoach.camera.queue", qos: .userInitiated)
+    let sessionQueue = CameraSessionController.sharedQueue
 
     func updateCaptureAngle(_ angle: CGFloat) {
         sessionQueue.async {
