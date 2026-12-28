@@ -47,10 +47,6 @@ private struct PracticeHeroCard: View {
                 Text(Kata.name)
                     .font(.system(.largeTitle, weight: .black))
                     .fixedSize(horizontal: false, vertical: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { chips }
-                    VStack(alignment: .leading, spacing: 8) { chips }
-                }
             }
             .foregroundStyle(Color.onHero)
             .accessibilityElement(children: .combine)
@@ -59,24 +55,10 @@ private struct PracticeHeroCard: View {
                 Label("Start Practice", systemImage: "play.fill")
             }
             .buttonStyle(FilledButtonStyle(fill: .heroButton, text: .onHeroButton))
-            .accessibilityHint("Shows the \(Kata.stances.count) stances")
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.heroFill, in: .rect(cornerRadius: 28))
-    }
-
-    @ViewBuilder private var chips: some View {
-        chip("\(Kata.stances.count) stances", systemImage: "figure.martial.arts")
-        chip("\(Kata.moves) moves", systemImage: "list.number")
-    }
-
-    private func chip(_ text: LocalizedStringKey, systemImage: String) -> some View {
-        Label(text, systemImage: systemImage)
-            .font(.headline)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.onHero, lineWidth: 2))
     }
 }
 

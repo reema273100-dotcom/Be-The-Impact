@@ -26,14 +26,20 @@ enum StanceStage: Int, CaseIterable {
     // Move 5: Turn 90° Left (Face Front/Camera) -> Left Zenkutsu-dachi + Left Gedan-barai (Downward Block)
     case move5TurnAndStep = 12
     case move5StanceAndBlock = 13
-    // Full Combo: Perform Moves 1 -> 2 -> 3 -> 4 -> 5 together in sequence
-    case comboResetYoi = 14
-    case comboMove1 = 15
-    case comboMove2 = 16
-    case comboMove3 = 17
-    case comboMove4 = 18
-    case comboMove5 = 19
-    case completed = 20
+    // Move 6: Step Right Forward -> Right Zenkutsu-dachi + Right Age-uke (Rising Block)
+    case move6AgeUke = 14
+    // Move 7: Step Left Forward -> Left Zenkutsu-dachi + Left Age-uke (Rising Block)
+    case move7AgeUke = 15
+    // Move 8: Step Right Forward -> Right Zenkutsu-dachi + Right Age-uke (Rising Block)
+    case move8AgeUke = 16
+    // Full Combo: Perform Moves 1 -> 5 together in sequence
+    case comboResetYoi = 17
+    case comboMove1 = 18
+    case comboMove2 = 19
+    case comboMove3 = 20
+    case comboMove4 = 21
+    case comboMove5 = 22
+    case completed = 23
 
     var title: String {
         switch self {
@@ -51,13 +57,16 @@ enum StanceStage: Int, CaseIterable {
         case .move4StanceAndPunch: return "MOVE 4 (2/2): CHUDAN OI-ZUKI (LEFT)"
         case .move5TurnAndStep: return "MOVE 5 (1/2): TURN 90° LEFT (FRONT)"
         case .move5StanceAndBlock: return "MOVE 5 (2/2): GEDAN-BARAI (LEFT)"
+        case .move6AgeUke: return "MOVE 6: AGE-UKE (RIGHT)"
+        case .move7AgeUke: return "MOVE 7: AGE-UKE (LEFT)"
+        case .move8AgeUke: return "MOVE 8: AGE-UKE (RIGHT)"
         case .comboResetYoi: return "COMBO (1/6): RETURN TO YOI"
         case .comboMove1: return "COMBO (2/6): GEDAN-BARAI LEFT"
         case .comboMove2: return "COMBO (3/6): OI-ZUKI RIGHT"
         case .comboMove3: return "COMBO (4/6): GEDAN-BARAI RIGHT"
         case .comboMove4: return "COMBO (5/6): OI-ZUKI LEFT"
         case .comboMove5: return "COMBO (6/6): GEDAN-BARAI LEFT"
-        case .completed: return "HEIAN SHODAN MOVES 1–5 COMPLETE"
+        case .completed: return "HEIAN SHODAN MOVES 1–8 COMPLETE"
         }
     }
 }
@@ -181,17 +190,28 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         speak(resetCue, interrupt: true)
     }
 
-    /// Starts the lesson at the part of Heian Shodan that matches the
-    /// stance picked in the app: 1-5 are moves 1-5, 6 is the combination.
-    func startLesson(stance: Int) {
-        resetLesson()
-        let stages: [StanceStage] = [.findBody, .move2Step, .move3TurnAndStep, .move4StepForward, .move5TurnAndStep, .comboResetYoi]
-        guard stance >= 2, stance <= stages.count else { return }
-        let stage = stages[stance - 1]
-        currentStage = stage
+    func start(stanceNumber: Int) {
+        let targetStage: StanceStage
+        switch stanceNumber {
+        case 1: targetStage = .move1DownBlock
+        case 2: targetStage = .move2PunchAndHold
+        case 3: targetStage = .move6AgeUke
+        default: targetStage = .findBody
+        }
+
+        currentStage = targetStage
         stageEnteredTime = Date()
-        DispatchQueue.main.async { self.stageTitle = stage.title }
-        speak(stage.title.capitalized, interrupt: true)
+        stageSuccessStartTime = nil
+        settledStartTime = nil
+        lastSpokenCue = ""
+        lastSpokenTime = .distantPast
+
+        DispatchQueue.main.async {
+            self.stageTitle = targetStage.title
+            self.statusText = "Get into \(targetStage.title) facing the camera."
+            self.isStanceValid = false
+            self.holdProgress = 0
+        }
     }
 
     func process(landmarks: [NormalizedLandmark], worldLandmarks: [Landmark], bufferSize: CGSize = CGSize(width: 480, height: 640)) {
@@ -320,20 +340,17 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let faceTurnedRight = (Double(nose2D.x) <= midShoulderX2D + 0.035)
 
         // Lead-foot progression checks
-        // Move 2: Facing LEFT, right foot steps ahead of left foot
         let rightFootSteppedForwardLeft = (Double(rightAnkle2D.x) > Double(leftAnkle2D.x) + 0.03) ||
                                           (Double(rightAnkle.z) < Double(leftAnkle.z) - 0.08)
 
-        // Move 3: Facing RIGHT, right foot leads in front of left foot
         let rightFootLeadRight = (Double(rightAnkle2D.x) < Double(leftAnkle2D.x) - 0.03) ||
                                  (Double(rightAnkle.z) < Double(leftAnkle.z) - 0.08)
 
-        // Move 4: Facing RIGHT, left foot steps ahead of right foot
         let leftFootSteppedForwardRight = (Double(leftAnkle2D.x) < Double(rightAnkle2D.x) - 0.03) ||
                                           (Double(leftAnkle.z) < Double(rightAnkle.z) - 0.08)
 
         // MARK: - Loose-Clothing / Sweater & Baggy-Pants Tolerant 3D Arm & Hand Checks
-        // Gedan-barai (Downward Block): tolerates loose sweater sleeves (>= 115°) and wider drop angle (20°–75°)
+        // Gedan-barai (Downward Block)
         let leftArmDropAngle = calculate3DAngle(a: leftHip, b: leftShoulder, c: leftWrist)
         let leftWristBelowShoulder = Double(leftWrist.y) > Double(leftShoulder.y) + 0.04
         let isLeftDownBlock = (smoothLeftElbow >= 115) &&
@@ -346,7 +363,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                                rightWristBelowShoulder &&
                                (rightArmDropAngle >= 20.0 && rightArmDropAngle <= 75.0)
 
-        // Chudan Oi-zuki (Chest-level Lunge Punch): tolerates loose sweater sleeves (>= 120°)
+        // Chudan Oi-zuki (Chest-level Lunge Punch)
         let rightWristAtChestHeight = abs(Double(rightWrist.y) - Double(rightShoulder.y)) < 0.30
         let rightWristExtended = distance3D(a: rightWrist, b: rightShoulder) > 0.30
         let isRightPunchExtended = (smoothRightElbow >= 120) && rightWristAtChestHeight && rightWristExtended
@@ -355,7 +372,13 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let leftWristExtended = distance3D(a: leftWrist, b: leftShoulder) > 0.30
         let isLeftPunchExtended = (smoothLeftElbow >= 120) && leftWristAtChestHeight && leftWristExtended
 
-        // Chambered fist (Hikite): tolerates body/sweater occlusion when tucked on the hip
+        // Age-uke (Rising Block): forearm raised above shoulder/head level, elbow 75°–125°
+        let isRightAgeUke = (smoothRightElbow >= 75 && smoothRightElbow <= 125) &&
+                            (Double(rightWrist.y) < Double(rightShoulder.y) - 0.05)
+        let isLeftAgeUke = (smoothLeftElbow >= 75 && smoothLeftElbow <= 125) &&
+                           (Double(leftWrist.y) < Double(leftShoulder.y) - 0.05)
+
+        // Chambered fist (Hikite)
         let leftWrist2D = landmarks[LandmarkIndex.leftWrist]
         let isLeftChambered = (smoothLeftElbow < 112) ||
                               (distance3D(a: leftWrist, b: leftHip) < 0.30) ||
@@ -386,6 +409,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             isRightDownBlock: isRightDownBlock,
             isRightPunchExtended: isRightPunchExtended,
             isLeftPunchExtended: isLeftPunchExtended,
+            isLeftAgeUke: isLeftAgeUke,
+            isRightAgeUke: isRightAgeUke,
             isLeftChambered: isLeftChambered,
             isRightChambered: isRightChambered,
             torsoAngle: smoothTorso,
@@ -403,8 +428,6 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let leftGood: Bool
         let rightGood: Bool
 
-        // Baggy-pants / gi-trouser calibrated knee indicators:
-        // Bent front knee: 70°–152°, Straight back leg: >= 128°, Standing Yoi: >= 138°
         switch currentStage {
         case .findBody, .comboResetYoi:
             leftTitle = "Left Knee"
@@ -413,14 +436,14 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             rightHint = "Target > 138°"
             leftGood = (smoothLeftKnee >= 138)
             rightGood = (smoothRightKnee >= 138)
-        case .move1Step, .move1Knee, .move1BackLeg, .move1DownBlock, .move4StepForward, .move4StanceAndPunch, .move5TurnAndStep, .move5StanceAndBlock, .comboMove1, .comboMove4, .comboMove5, .completed:
+        case .move1Step, .move1Knee, .move1BackLeg, .move1DownBlock, .move4StepForward, .move4StanceAndPunch, .move5TurnAndStep, .move5StanceAndBlock, .move7AgeUke, .comboMove1, .comboMove4, .comboMove5, .completed:
             leftTitle = "Left Front Knee"
             rightTitle = "Right Back Knee"
             leftHint = "Target 70°–152°"
             rightHint = "Target > 128°"
             leftGood = (smoothLeftKnee >= 70 && smoothLeftKnee <= 152)
             rightGood = (smoothRightKnee >= 128)
-        case .move2Step, .move2KneeAndBackLeg, .move2PunchAndHold, .move3TurnAndStep, .move3StanceAndBlock, .comboMove2, .comboMove3:
+        case .move2Step, .move2KneeAndBackLeg, .move2PunchAndHold, .move3TurnAndStep, .move3StanceAndBlock, .move6AgeUke, .move8AgeUke, .comboMove2, .comboMove3:
             leftTitle = "Left Back Knee"
             rightTitle = "Right Front Knee"
             leftHint = "Target > 128°"
@@ -509,6 +532,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         isRightDownBlock: Bool,
         isRightPunchExtended: Bool,
         isLeftPunchExtended: Bool,
+        isLeftAgeUke: Bool,
+        isRightAgeUke: Bool,
         isLeftChambered: Bool,
         isRightChambered: Bool,
         torsoAngle: Double,
@@ -883,9 +908,95 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 if let prog = checkHold(duration: requiredHoldSeconds) {
                     return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
                 } else {
-                    transitionTo(.comboResetYoi)
-                    let transition = "Awesome! Now let's combine all 5 moves in sequence. Return to Yoi facing the camera."
+                    transitionTo(.move6AgeUke)
+                    let transition = "Move 6. Step right forward into Zenkutsu-dachi with right Age-uke rising block."
                     return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        // MARK: - MOVES 6–8 (Age-uke Rising Blocks)
+        case .move6AgeUke:
+            if rightKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front right knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back left leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightAgeUke {
+                stageSuccessStartTime = nil
+                let msg = "Raise your right forearm above your forehead with your elbow bent around 90 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your left hikite tight onto your left hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Strong right Age-uke! Hold Move 6."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move7AgeUke)
+                    let transition = "Move 7. Step left forward with left Age-uke rising block."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move7AgeUke:
+            if leftKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front left knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if rightKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back right leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftAgeUke {
+                stageSuccessStartTime = nil
+                let msg = "Raise your left forearm above your forehead with your elbow bent around 90 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your right hikite tight onto your right hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Strong left Age-uke! Hold Move 7."
+                if let prog = checkHold(duration: requiredHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    transitionTo(.move8AgeUke)
+                    let transition = "Move 8. Step right forward with right Age-uke rising block."
+                    return StepEvaluation(message: transition, progress: 0, spokenCue: transition, interrupt: true)
+                }
+            }
+
+        case .move8AgeUke:
+            if rightKnee > 154 {
+                stageSuccessStartTime = nil
+                let msg = "Bend your front right knee forward."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if leftKnee < 128 {
+                stageSuccessStartTime = nil
+                let msg = "Straighten your back left leg behind you."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isRightAgeUke {
+                stageSuccessStartTime = nil
+                let msg = "Raise your right forearm above your forehead with your elbow bent around 90 degrees."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else if !isLeftChambered {
+                stageSuccessStartTime = nil
+                let msg = "Pull your left hikite tight onto your left hip."
+                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            } else {
+                let msg = "Awesome Move 8 Age-uke! Hold."
+                if let prog = checkHold(duration: finalHoldSeconds) {
+                    return StepEvaluation(message: msg, progress: prog, spokenCue: msg, interrupt: false)
+                } else {
+                    currentStage = .completed
+                    playStepLockFeedback(isFinal: true)
+                    let doneMsg = "Incredible! You completed Moves 1 through 8 of Heian Shodan!"
+                    return StepEvaluation(message: doneMsg, progress: 1.0, spokenCue: doneMsg, interrupt: true)
                 }
             }
 
@@ -1019,7 +1130,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
         case .completed:
             return StepEvaluation(
-                message: "Incredible! You completed Moves 1 through 5 and the full combination!",
+                message: "Incredible! You completed Moves 1 through 8 of Heian Shodan!",
                 progress: 1.0,
                 spokenCue: nil,
                 interrupt: false
@@ -1077,6 +1188,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             ("\\bGedan-barai\\b", "geh-dahn bah-rye"),
             ("\\bChudan Oi-zuki\\b", "choo-dahn oy-zoo-kee"),
             ("\\bOi-zuki\\b", "oy-zoo-kee"),
+            ("\\bAge-uke\\b", "ah-geh oo-keh"),
             ("\\bhikite\\b", "hee-kee-teh")
         ]
         for entry in pronunciations {
@@ -1135,3 +1247,4 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         return history.reduce(0, +) / Double(history.count)
     }
 }
+

@@ -6,7 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/google-ai-edge/mediapipe",
       "state" : {
-        "revision" : "ad9cf0119012e8f851f9f0f0ef5e8b6ca0040be4"
+        "branch" : "master",
+        "revision" : "e41c6b6251f5a469f031e876ccd7d287568b0e2b"
       }
     }
   ],

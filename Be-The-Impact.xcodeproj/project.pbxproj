@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		87C0A1B130E0000100A96DF9 /* MediaPipeTasksVision in Frameworks */ = {isa = PBXBuildFile; productRef = 87C0A1B230E0000100A96DF9 /* MediaPipeTasksVision */; };
+		B298A7A830E172D10093F753 /* pose_landmarker_lite.task in Resources */ = {isa = PBXBuildFile; fileRef = B298A7A730E172D10093F753 /* pose_landmarker_lite.task */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		8726336330D902B100A96DF9 /* Kata Coach.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kata Coach.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		87ADBD1030DA6233009CBFF6 /* Kata-Coach-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Kata-Coach-Info.plist"; sourceTree = "<group>"; };
+		B298A7A730E172D10093F753 /* pose_landmarker_lite.task */ = {isa = PBXFileReference; lastKnownFileType = file; path = pose_landmarker_lite.task; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -52,6 +54,7 @@
 			children = (
 				87ADBD1030DA6233009CBFF6 /* Kata-Coach-Info.plist */,
 				8726336530D902B100A96DF9 /* Be-The-Impact */,
+				B298A7A730E172D10093F753 /* pose_landmarker_lite.task */,
 				8726336430D902B100A96DF9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -130,6 +133,7 @@
 		8726336130D902B100A96DF9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
+				B298A7A830E172D10093F753 /* pose_landmarker_lite.task in Resources */,
 			);
 		};
 /* End PBXResourcesBuildPhase section */
@@ -356,8 +360,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google-ai-edge/mediapipe";
 			requirement = {
-				kind = revision;
-				revision = ad9cf0119012e8f851f9f0f0ef5e8b6ca0040be4;
+				branch = master;
+				kind = branch;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

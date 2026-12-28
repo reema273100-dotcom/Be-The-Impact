@@ -1,17 +1,12 @@
-//
-//  CoachCameraView.swift
-//  Adapted from KataCoachModel (ContentView.swift) by Shaden.
-//
-
-import AVFoundation
 import SwiftUI
+import AVFoundation
 
-/// The live AI coach from the KataCoachModel project: camera feed,
-/// skeleton overlay and spoken cues. Shown inside StanceCameraView.
-struct CoachCameraView: View {
+struct CoachScreen: View {
     @ObservedObject var cameraManager: CameraPoseManager
     @ObservedObject var coach: ZenkutsuCoach
-    let stanceNumber: Int
+    /// The move picked in the app. When set, the coach starts at that move
+    /// and Practice Again restarts it.
+    var stanceNumber: Int? = nil
 
     var body: some View {
         ZStack {
@@ -75,7 +70,11 @@ struct CoachCameraView: View {
                         .accessibilityLabel("Hold progress \(Int(coach.holdProgress * 100)) percent")
 
                     Button {
-                        coach.startLesson(stance: stanceNumber)
+                        if let stanceNumber {
+                            coach.start(stanceNumber: stanceNumber)
+                        } else {
+                            coach.resetLesson()
+                        }
                     } label: {
                         Label("Practice Again", systemImage: "arrow.counterclockwise")
                             .font(.headline.bold())
@@ -86,7 +85,7 @@ struct CoachCameraView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .padding(.top, 4)
-                    .accessibilityLabel("Practice Again. Starts this stance over.")
+                    .accessibilityLabel(stanceNumber == nil ? "Practice Again. Resets the lesson back to step 1." : "Practice Again. Starts this move over.")
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity)
@@ -105,7 +104,7 @@ struct CoachCameraView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             cameraManager.startSession()
-            coach.startLesson(stance: stanceNumber)
+            if let stanceNumber { coach.start(stanceNumber: stanceNumber) }
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -356,3 +355,4 @@ private final class PreviewContainerView: UIView {
         }
     }
 }
+

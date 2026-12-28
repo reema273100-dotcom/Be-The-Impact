@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// The stances of Heian Shodan, shown full screen. Each one opens its camera screen.
+/// The moves of Heian Shodan, shown full screen. Each one opens its camera screen.
 struct StancesView: View {
     @Query private var sessions: [PracticeSession]
     @Environment(\.dismiss) private var dismiss
@@ -50,6 +50,11 @@ private struct StanceRow: View {
                 Text(stance.name)
                     .font(.title2.weight(.heavy))
                     .foregroundStyle(Color.ink)
+                if !stance.subtitle.isEmpty {
+                    Text(stance.subtitle)
+                        .font(.headline)
+                        .foregroundStyle(Color.ink)
+                }
                 Group {
                     if timesPractised == 0 {
                         Text("Not practised yet")

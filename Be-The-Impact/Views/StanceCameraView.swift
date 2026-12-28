@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// One stance with the live AI coach (from the KataCoachModel project).
+/// One move with Shaden's live AI coach (CoachScreen).
 /// Finish saves the practice so Progress keeps working.
 struct StanceCameraView: View {
     let stance: Stance
@@ -16,7 +16,7 @@ struct StanceCameraView: View {
         VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(LocalizedStringKey(stance.name))
 
-            CoachCameraView(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number)
+            CoachScreen(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 28))
 
