@@ -1,17 +1,30 @@
 import AVFoundation
 import Combine
+import os
 import Speech
+
+enum CoachLog {
+    static let audio = Logger(subsystem: "com.reema.Be-The-Impact", category: "audio")
+}
 
 /// One audio setup for practice: the speaker stays loud, and the microphone can listen
 /// while the coach talks (echo cancellation keeps it from hearing the coach).
 enum CoachAudioSession {
     static func activate() {
         let session = AVAudioSession.sharedInstance()
-        if session.category != .playAndRecord {
-            try? session.setCategory(.playAndRecord, mode: .default,
-                                     options: [.defaultToSpeaker, .allowBluetoothA2DP, .duckOthers])
+        do {
+            if session.category != .playAndRecord {
+                try session.setCategory(.playAndRecord, mode: .default,
+                                        options: [.defaultToSpeaker, .allowBluetoothA2DP, .duckOthers])
+            }
+            try session.setActive(true)
+        } catch {
+            CoachLog.audio.error("Audio session failed: \(error.localizedDescription, privacy: .public)")
         }
-        try? session.setActive(true)
+        // Keep the coach on the loud speaker, not the earpiece.
+        if session.currentRoute.outputs.contains(where: { $0.portType == .builtInReceiver }) {
+            try? session.overrideOutputAudioPort(.speaker)
+        }
     }
 }
 
@@ -118,8 +131,15 @@ final class VoiceCommandListener: ObservableObject {
         }
         CoachAudioSession.activate()
         let input = engine.inputNode
-        // Echo cancellation, so the coach's own voice is not taken as a command.
-        try? input.setVoiceProcessingEnabled(true)
+        // Echo cancellation, so the coach's own voice is not taken as a command, without
+        // turning the coach's own voice down (iOS lowers other sound by default).
+        do {
+            try input.setVoiceProcessingEnabled(true)
+            input.voiceProcessingOtherAudioDuckingConfiguration =
+                .init(enableAdvancedDucking: false, duckingLevel: .min)
+        } catch {
+            CoachLog.audio.error("Echo cancellation unavailable: \(error.localizedDescription, privacy: .public)")
+        }
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
@@ -127,9 +147,12 @@ final class VoiceCommandListener: ObservableObject {
         }
         engine.prepare()
         do { try engine.start() } catch {
+            CoachLog.audio.error("Microphone didn't start: \(error.localizedDescription, privacy: .public)")
+            input.removeTap(onBus: 0)
             state = .unavailable("Microphone unavailable")
             return
         }
+        CoachLog.audio.info("Listening for commands")
         startTask()
         state = .listening
     }
@@ -160,6 +183,7 @@ final class VoiceCommandListener: ObservableObject {
     }
 
     private func heard(_ text: String) {
+        CoachLog.audio.debug("Heard: \(text, privacy: .public)")
         guard let command = VoiceCommand.match(text),
               Date().timeIntervalSince(lastCommandAt) > 1.5 else { return }
         lastCommandAt = Date()

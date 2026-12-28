@@ -1,3 +1,4 @@
+import os
 import Foundation
 import Combine
 import CoreGraphics
@@ -144,19 +145,63 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     override init() {
         super.init()
         synthesizer.delegate = self
+        // When the microphone starts, iOS switches the audio route and can silently drop
+        // the line being spoken. Say that line again instead of losing it.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeIfCutOff() }
+        }
+    }
+
+    private var currentItem: VoiceItem?
+    private var replayedItem: VoiceItem?
+
+    private func resumeIfCutOff() {
+        guard isCurrentlySpeaking, let item = currentItem else { return }
+        let stillPlaying: Bool
+        switch item {
+        case .clip: stillPlaying = clipPlayer?.isPlaying ?? false
+        case .speech: stillPlaying = synthesizer.isSpeaking
+        }
+        guard !stillPlaying, replayedItem != item else { return }
+        replayedItem = item
+        CoachLog.audio.error("A line was cut off by an audio change; saying it again")
+        currentUtterance = nil
+        watchdog?.cancel()
+        voiceQueue.insert(item, at: 0)
+        isCurrentlySpeaking = false
+        playNext()
     }
 
     // MARK: - AVSpeechSynthesizerDelegate
+    // Callbacks for a line that was already cut off or replaced are ignored, so a late
+    // "cancelled" can never mark the coach silent while a newer line plays.
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         isCurrentlySpeaking = true
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        isCurrentlySpeaking = false
-        playNext()
+        if let current = currentUtterance, current !== utterance { return }
+        currentUtterance = nil
+        itemFinished()
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard player === clipPlayer else { return }
+        itemFinished()
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        CoachLog.audio.error("Recording failed to play: \(String(describing: error), privacy: .public)")
+        guard player === clipPlayer else { return }
+        itemFinished()
+    }
+
+    /// The line playing now ended (or never started): go on to the next one.
+    private func itemFinished() {
+        currentItem = nil
+        watchdog?.cancel()
+        watchdog = nil
         isCurrentlySpeaking = false
         playNext()
     }
@@ -169,10 +214,16 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             self.clipPlayer = nil
             self.isCurrentlySpeaking = false
             self.voiceQueue.removeAll()
+            self.currentItem = nil
+            self.currentUtterance = nil
+            self.watchdog?.cancel()
+            self.watchdog = nil
         }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        if let current = currentUtterance, current !== utterance { return }
+        currentUtterance = nil
         isCurrentlySpeaking = false
     }
 
@@ -270,8 +321,13 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     /// Main thread. Silences whatever is playing and says `line` now.
     private func answer(_ english: String) {
+        currentItem = nil
+        currentUtterance = nil
+        watchdog?.cancel()
+        watchdog = nil
         synthesizer.stopSpeaking(at: .immediate)
         clipPlayer?.stop()
+        clipPlayer = nil
         voiceQueue.removeAll()
         isCurrentlySpeaking = false
         lastSpokenCue = english
@@ -1386,7 +1442,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         if interrupt { lastInstruction = text }
 
         let defaults = UserDefaults.standard
-        if defaults.object(forKey: SettingKey.voiceCues) != nil, !defaults.bool(forKey: SettingKey.voiceCues) { return }
+        if defaults.object(forKey: SettingKey.voiceCues) != nil, !defaults.bool(forKey: SettingKey.voiceCues) {
+            CoachLog.audio.info("Voice cues are off in Settings")
+            return
+        }
         let language = CoachLanguage(rawValue: defaults.string(forKey: SettingKey.coachLanguage) ?? "") ?? .arabic
         let speed = SpeakingSpeed(rawValue: defaults.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
         if language == .arabic {
@@ -1435,6 +1494,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         case speech(String)
     }
     private var voiceQueue: [VoiceItem] = []
+    private var currentUtterance: AVSpeechUtterance?
+    /// If a line never reports that it finished (the audio route changed, the microphone
+    /// started, ...), this moves the queue on anyway so the coach can't go silent for good.
+    private var watchdog: DispatchWorkItem?
     private var speechSpeed: SpeakingSpeed = .normal
 
     private func speakArabic(_ text: String, essential: Bool, speed: SpeakingSpeed) {
@@ -1463,23 +1526,51 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private func playNext() {
         guard !voiceQueue.isEmpty else { isCurrentlySpeaking = false; return }
         let item = voiceQueue.removeFirst()
+        currentItem = item
         CoachAudioSession.activate()
         isCurrentlySpeaking = true
+        var expected: TimeInterval
         switch item {
         case .clip(let url):
-            guard let player = try? AVAudioPlayer(contentsOf: url) else { playNext(); return }
+            let player: AVAudioPlayer
+            do { player = try AVAudioPlayer(contentsOf: url) } catch {
+                CoachLog.audio.error("Couldn't open \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                isCurrentlySpeaking = false
+                playNext()
+                return
+            }
             player.delegate = self
+            player.volume = 1
             clipPlayer = player
-            player.play()
+            if !player.play() {
+                CoachLog.audio.error("Recording \(url.lastPathComponent, privacy: .public) didn't start")
+            } else {
+                CoachLog.audio.info("Playing \(url.lastPathComponent, privacy: .public)")
+            }
+            expected = player.duration
         case .speech(let text):
+            expected = Double(text.count) * 0.12
             let utterance = AVSpeechUtterance(string: text)
             utterance.rate = switch speechSpeed { case .slow: 0.40; case .normal: 0.47; case .fast: 0.55 }
             utterance.voice = AVSpeechSynthesisVoice.speechVoices()
                 .filter { $0.language.hasPrefix("ar") }
                 .max { $0.quality.rawValue < $1.quality.rawValue }
                 ?? AVSpeechSynthesisVoice(language: "ar-SA")
+            currentUtterance = utterance
+            CoachLog.audio.info("Speaking: \(text, privacy: .public)")
             synthesizer.speak(utterance)
         }
+        let check = DispatchWorkItem { [weak self] in
+            guard let self, self.isCurrentlySpeaking else { return }
+            CoachLog.audio.error("A line never finished; moving on")
+            self.clipPlayer?.stop()
+            self.synthesizer.stopSpeaking(at: .immediate)
+            self.currentUtterance = nil
+            self.itemFinished()
+        }
+        watchdog?.cancel()
+        watchdog = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + expected + 3, execute: check)
     }
 
     private func distance3D(a: Landmark, b: Landmark) -> Double {
