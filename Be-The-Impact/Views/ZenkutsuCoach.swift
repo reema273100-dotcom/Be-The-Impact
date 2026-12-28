@@ -157,6 +157,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         isCurrentlySpeaking = false
+        if let next = queuedClip {
+            queuedClip = nil
+            playClip(next)
+        }
     }
 
     /// Silences the coach, for example when the practice screen closes.
@@ -166,6 +170,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             self.clipPlayer?.stop()
             self.clipPlayer = nil
             self.isCurrentlySpeaking = false
+            self.queuedClip = nil
         }
     }
 
@@ -252,6 +257,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private var planDoneMessage: String { "Great work! You finished \(planName)." }
 
     func start(stanceNumber: Int) {
+        stopSpeaking()  // Practice Again: start the recordings fresh
         let chosen = Self.plan(for: stanceNumber)
         plan = chosen?.stages ?? []
         planName = chosen?.name ?? ""
@@ -1318,32 +1324,30 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
     }
 
-    /// Arabic: Yara's recording when there is one for this line, otherwise the Arabic iPhone voice.
+    /// Arabic: only Yara's recordings are played; lines without a recording stay on screen
+    /// and are not spoken, so no iPhone voice talks over her. A recording is never cut off:
+    /// one that arrives while another plays waits and plays right after it.
+    private var queuedClip: URL?
+
     private func speakArabic(_ text: String, interrupt: Bool, speed: SpeakingSpeed) {
-        let clipURL = CoachArabic.clips[text].flatMap { Bundle.main.url(forResource: $0, withExtension: "mp3") }
-        let arabic = CoachArabic.text(for: text)
+        guard let clipURL = CoachArabic.clips[text].flatMap({ Bundle.main.url(forResource: $0, withExtension: "mp3") }) else { return }
         DispatchQueue.main.async {
-            if interrupt && self.isCurrentlySpeaking {
-                self.synthesizer.stopSpeaking(at: .word)
-                self.clipPlayer?.stop()
-            }
-            if let clipURL, let player = try? AVAudioPlayer(contentsOf: clipURL) {
-                try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
-                self.synthesizer.stopSpeaking(at: .immediate)
-                player.delegate = self
-                self.clipPlayer = player
-                self.isCurrentlySpeaking = true
-                player.play()
+            self.synthesizer.stopSpeaking(at: .immediate)
+            if let player = self.clipPlayer, player.isPlaying {
+                if player.url != clipURL { self.queuedClip = clipURL }
                 return
             }
-            let utterance = AVSpeechUtterance(string: arabic)
-            utterance.rate = switch speed { case .slow: 0.40; case .normal: 0.47; case .fast: 0.55 }
-            utterance.voice = AVSpeechSynthesisVoice.speechVoices()
-                .filter { $0.language.hasPrefix("ar") }
-                .max { $0.quality.rawValue < $1.quality.rawValue }
-                ?? AVSpeechSynthesisVoice(language: "ar-SA")
-            self.synthesizer.speak(utterance)
+            self.playClip(clipURL)
         }
+    }
+
+    private func playClip(_ url: URL) {
+        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
+        player.delegate = self
+        clipPlayer = player
+        isCurrentlySpeaking = true
+        player.play()
     }
 
     private func distance3D(a: Landmark, b: Landmark) -> Double {
