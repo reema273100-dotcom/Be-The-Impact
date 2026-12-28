@@ -766,7 +766,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تدرّب مرة أخرى"
+            "value" : "تدرّب مرة ثانية"
           }
         }
       }
@@ -1391,7 +1391,97 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أستمع إليك: قل ساعدني، أو عيد، أو التالي، أو وقف"
+            "value" : "أسمعك: قل ساعدني، عيد، التالي، أو وقف"
+          }
+        }
+      }
+    },
+    "Help" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ساعدني"
+          }
+        }
+      }
+    },
+    "Repeat" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عيد"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التالي"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقف"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم"
+          }
+        }
+      }
+    },
+    "Saves this practice and goes back" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ التدريب ويرجعك"
+          }
+        }
+      }
+    },
+    "Right. Hold" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صح. اثبت"
+          }
+        }
+      }
+    },
+    "Keep going" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كمّل"
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld بالمئة"
           }
         }
       }

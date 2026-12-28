@@ -10,6 +10,12 @@ import SwiftUI
 
 @main
 struct Be_The_ImpactApp: App {
+    init() {
+        #if DEBUG
+        VoiceCommandFileTest.runIfAsked()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG

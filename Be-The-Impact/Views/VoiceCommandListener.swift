@@ -29,31 +29,63 @@ enum CoachAudioSession {
 }
 
 /// What the user can say during practice.
-enum VoiceCommand {
+enum VoiceCommand: CaseIterable {
     case help, repeatLast, next, stop
 
-    /// Many ways of saying each one, in English, Modern Standard Arabic and Saudi dialect.
-    /// Matched as whole words (or word pairs) after simplifying the Arabic spelling.
+    /// Whole phrases (any word order around them is fine), in English, Modern Standard
+    /// Arabic and Saudi dialect, after simplifying the Arabic spelling.
     private static let phrases: [(VoiceCommand, [String])] = [
-        (.stop, ["stop", "quit", "enough", "end practice",
-                 "وقف", "توقف", "اوقف", "خلاص", "كفايه", "كفي", "بس خلاص", "انهي", "انهاء", "سكر"]),
-        (.help, ["help", "idk", "dont know", "don't know", "how do i", "how to", "what do i do", "explain", "show me",
-                 "ساعد", "ساعدني", "مساعده", "ما اعرف", "مااعرف", "لا اعرف", "مو عارف", "مو عارفه", "ما فهمت",
-                 "مو فاهم", "مو فاهمه", "كيف", "اشرح", "وش اسوي", "ايش اسوي", "شلون"]),
-        (.repeatLast, ["repeat", "again", "say again", "say that again", "what did you say", "pardon",
-                       "عيد", "اعد", "كرر", "مره ثانيه", "مره ثاني", "وش قلت", "ايش قلت", "عيدها"]),
-        (.next, ["next", "skip", "التالي", "التاليه", "اللي بعده", "بعده", "بعدها", "تخطى", "تخطي", "كمل"]),
+        (.stop, ["stop", "quit", "enough", "end practice", "i'm done", "im done",
+                 "وقف", "وقفي", "توقف", "اوقف", "خلاص", "كفايه", "كفي", "بس خلاص", "انهي", "انهاء", "سكر", "اطلع"]),
+        (.help, ["help", "help me", "idk", "dont know", "don't know", "do not know", "how do i", "how to", "what do i do",
+                 "explain", "show me", "i'm lost", "confused",
+                 "ساعدني", "ساعدوني", "مساعده", "ما اعرف", "مااعرف", "ماعرف", "لا اعرف", "ما ادري", "مادري", "مدري",
+                 "مو عارف", "مو عارفه", "ما فهمت", "مافهمت", "مو فاهم", "مو فاهمه", "كيف", "اشرح", "اشرحي",
+                 "وش اسوي", "ايش اسوي", "شو اسوي", "شلون", "علمني", "وريني"]),
+        (.repeatLast, ["repeat", "again", "say again", "say that again", "what did you say", "pardon", "one more time",
+                       "عيد", "عيدي", "اعد", "اعيد", "كرر", "كرري", "مره ثانيه", "مره ثاني", "مره ثانيه", "وش قلت",
+                       "ايش قلت", "عيدها", "مره كمان"]),
+        (.next, ["next", "skip", "next step", "move on",
+                 "التالي", "التاليه", "اللي بعده", "اللي بعدها", "بعده", "بعدها", "تخطى", "تخطي", "كمل", "كملي",
+                 "الخطوه الجايه", "الجاي", "الجايه"]),
     ]
+
+    /// Word starts that count even when the recognizer spells the rest differently
+    /// ("ساعدني", "ساعديني", "يساعدني" all start with or contain "ساعد").
+    private static let roots: [(VoiceCommand, [String])] = [
+        (.stop, ["stop", "وقف", "توقف", "خلاص", "كفاي"]),
+        (.help, ["help", "ساعد", "مساعد"]),
+        (.repeatLast, ["repeat", "كرر", "عيده", "عيدي"]),
+        (.next, ["next", "skip", "تالي", "تخط"]),
+    ]
+
+    /// Every phrase, to tell the recognizer what to expect.
+    static var allPhrases: [String] { phrases.flatMap { $0.1 } }
 
     static func match(_ transcript: String) -> VoiceCommand? {
         let words = normalize(transcript).split(separator: " ").map(String.init)
         guard !words.isEmpty else { return nil }
-        // Look only at the last few words, the newest thing said.
-        let recent = words.suffix(5)
+        // Look only at the newest words.
+        let recent = Array(words.suffix(6))
         let joined = " " + recent.joined(separator: " ") + " "
         for (command, list) in phrases {
             for phrase in list where joined.contains(" " + normalize(phrase) + " ") {
                 return command
+            }
+        }
+        for (command, list) in roots {
+            for word in recent where word.count >= 3 {
+                for root in list where word.contains(normalize(root)) { return command }
+            }
+        }
+        // One letter off ("سعدني", "ساعدنى") for Arabic words of five letters or more.
+        // Not for English, where "step" is one letter from "stop".
+        for (command, list) in phrases {
+            for phrase in list where !phrase.contains(" ") && phrase.count >= 5 && !phrase.first!.isASCII {
+                let target = normalize(phrase)
+                if recent.contains(where: { abs($0.count - target.count) <= 1 && editDistance($0, target) <= 1 }) {
+                    return command
+                }
             }
         }
         return nil
@@ -61,13 +93,28 @@ enum VoiceCommand {
 
     static func normalize(_ text: String) -> String {
         var t = text.lowercased()
-        let marks = CharacterSet(charactersIn: "\u{064B}\u{064C}\u{064D}\u{064E}\u{064F}\u{0650}\u{0651}\u{0652}\u{0640}")
+        let marks = CharacterSet(charactersIn: "\u{064B}\u{064C}\u{064D}\u{064E}\u{064F}\u{0650}\u{0651}\u{0652}\u{0640}\u{200F}\u{200E}")
         t = String(t.unicodeScalars.filter { !marks.contains($0) })
-        for (from, to) in [("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ة", "ه"), ("ى", "ي"), ("’", "'"),
+        for (from, to) in [("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ة", "ه"), ("ى", "ي"), ("ؤ", "و"), ("ئ", "ي"), ("’", "'"),
                            ("?", " "), ("!", " "), (".", " "), (",", " "), ("،", " "), ("؟", " ")] {
             t = t.replacingOccurrences(of: from, with: to)
         }
         return t.split(separator: " ").joined(separator: " ")
+    }
+
+    private static func editDistance(_ a: String, _ b: String) -> Int {
+        let a = Array(a), b = Array(b)
+        var row = Array(0...b.count)
+        for i in 1...max(a.count, 1) where !a.isEmpty {
+            var previous = row[0]
+            row[0] = i
+            for j in 1...max(b.count, 1) where !b.isEmpty {
+                let current = row[j]
+                row[j] = min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] == b[j - 1] ? 0 : 1))
+                previous = current
+            }
+        }
+        return row[b.count]
     }
 }
 
@@ -79,6 +126,16 @@ final class VoiceCommandListener: ObservableObject {
     @Published private(set) var state: State = .off
 
     var onCommand: ((VoiceCommand) -> Void)?
+    /// Called when the user clearly said something, but not a command.
+    var onNotUnderstood: (() -> Void)?
+    /// While the coach talks, what is heard may be the coach itself, so it never
+    /// counts as "didn't catch that".
+    var isCoachSpeaking: () -> Bool = { false }
+    /// While the coach says the command words itself, nothing heard counts.
+    var isCoachSayingCommands: () -> Bool = { false }
+    private var lastNotUnderstoodAt = Date.distantPast
+    private var silenceTimer: Timer?
+    private var latestText = ""
 
     private let engine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
@@ -113,6 +170,8 @@ final class VoiceCommandListener: ObservableObject {
         running = false
         restartTimer?.invalidate()
         restartTimer = nil
+        silenceTimer?.invalidate()
+        silenceTimer = nil
         task?.cancel()
         task = nil
         request?.endAudio()
@@ -165,14 +224,19 @@ final class VoiceCommandListener: ObservableObject {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
-        request.taskHint = .confirmation
+        request.taskHint = .unspecified
+        request.contextualStrings = VoiceCommand.allPhrases
+        request.addsPunctuation = false
         self.request = request
+        latestText = ""
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            let text = result?.bestTranscription.formattedString
+            // Every guess, not only the best: "ساعدني" is often the second guess.
+            let guesses = result?.transcriptions.map(\.formattedString) ?? []
             let failed = error != nil || (result?.isFinal ?? false)
+            if let error { CoachLog.audio.debug("Recognition ended: \(error.localizedDescription, privacy: .public)") }
             Task { @MainActor in
                 guard let self else { return }
-                if let text { self.heard(text) }
+                if !guesses.isEmpty { self.heard(guesses) }
                 if failed, self.running { self.startTask() }
             }
         }
@@ -182,12 +246,73 @@ final class VoiceCommandListener: ObservableObject {
         }
     }
 
-    private func heard(_ text: String) {
-        CoachLog.audio.debug("Heard: \(text, privacy: .public)")
-        guard let command = VoiceCommand.match(text),
-              Date().timeIntervalSince(lastCommandAt) > 1.5 else { return }
-        lastCommandAt = Date()
-        startTask()  // forget what was heard, so the same words don't fire twice
-        onCommand?(command)
+    private func heard(_ guesses: [String]) {
+        CoachLog.audio.debug("Heard: \(guesses.joined(separator: " | "), privacy: .public)")
+        guard Date().timeIntervalSince(lastCommandAt) > 1.5 else { return }
+        if isCoachSayingCommands() { return }
+        if let command = guesses.lazy.compactMap(VoiceCommand.match).first {
+            lastCommandAt = Date()
+            silenceTimer?.invalidate()
+            startTask()  // forget what was heard, so the same words don't fire twice
+            onCommand?(command)
+            return
+        }
+        // Not a command: if the user stops talking and it wasn't the coach, say so once.
+        latestText = guesses.first ?? ""
+        let coachTalking = isCoachSpeaking()
+        silenceTimer?.invalidate()
+        silenceTimer = Timer.scheduledTimer(withTimeInterval: 1.2, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.finishedTalking(coachWasTalking: coachTalking) }
+        }
+    }
+
+    private func finishedTalking(coachWasTalking: Bool) {
+        let words = latestText.split(separator: " ").count
+        guard running, !coachWasTalking, !isCoachSpeaking(), (1...6).contains(words),
+              Date().timeIntervalSince(lastNotUnderstoodAt) > 20 else { return }
+        lastNotUnderstoodAt = Date()
+        CoachLog.audio.info("Not a command: \(self.latestText, privacy: .public)")
+        startTask()
+        onNotUnderstood?()
     }
 }
+
+#if DEBUG
+/// Test aid: launch with `-voiceTest <folder>` to run every audio file in that folder
+/// through the same recognizer and matching as practice, and log what it heard.
+enum VoiceCommandFileTest {
+    static func runIfAsked() {
+        let args = CommandLine.arguments
+        guard let i = args.firstIndex(of: "-voiceTest"), i + 1 < args.count else { return }
+        let folder = URL(fileURLWithPath: args[i + 1])
+        let language = args.contains("-voiceTestEnglish") ? "en-US" : "ar-SA"
+        SFSpeechRecognizer.requestAuthorization { status in
+            guard status == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)) else {
+                CoachLog.audio.error("VOICETEST no speech permission")
+                return
+            }
+            let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                .filter { ["aiff", "wav", "m4a", "mp3", "caf"].contains($0.pathExtension) }
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            run(files[...], recognizer)
+        }
+    }
+
+    private static func run(_ files: ArraySlice<URL>, _ recognizer: SFSpeechRecognizer) {
+        guard let file = files.first else { CoachLog.audio.info("VOICETEST done"); return }
+        let request = SFSpeechURLRecognitionRequest(url: file)
+        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        if !CommandLine.arguments.contains("-noHints") { request.contextualStrings = VoiceCommand.allPhrases }
+        request.taskHint = .unspecified
+        var reported = false
+        recognizer.recognitionTask(with: request) { result, error in
+            guard !reported, error != nil || result?.isFinal == true else { return }
+            reported = true
+            let guesses = result?.transcriptions.map(\.formattedString) ?? []
+            let command = guesses.lazy.compactMap(VoiceCommand.match).first
+            CoachLog.audio.info("VOICETEST \(file.lastPathComponent, privacy: .public) => \(command.map { "\($0)" } ?? "none", privacy: .public) | \(guesses.prefix(3).joined(separator: " / "), privacy: .public) \(error?.localizedDescription ?? "", privacy: .public)")
+            run(files.dropFirst(), recognizer)
+        }
+    }
+}
+#endif

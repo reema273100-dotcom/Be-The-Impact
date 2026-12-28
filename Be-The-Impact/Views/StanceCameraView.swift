@@ -1,4 +1,5 @@
 import SwiftData
+import AudioToolbox
 import SwiftUI
 
 /// One move with Shaden's live AI coach (CoachScreen).
@@ -16,71 +17,104 @@ struct StanceCameraView: View {
     @Environment(\.closePractice) private var closePractice
     @AppStorage("voiceCommandsHintPlayed") private var hintPlayed = false
 
+    @State private var heard: String?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ScreenTitle(LocalizedStringKey(stance.name))
-
-            CoachScreen(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 28))
-
-            listeningBadge
-
-            Button("Finish", action: finish).buttonStyle(FilledButtonStyle())
-            Button("Stop without saving") { dismiss() }
-                .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 12)
-        .background(Color.screen)
-        .navigationBarTitleDisplayMode(.inline)
-        .alert("Couldn't save this practice", isPresented: $saveFailed) {
-            Button("OK", role: .cancel) {}
-        }
-        .onAppear {
-            listener.onCommand = handle
-            listener.start(language: AppText.language)
-            if !hintPlayed {
-                hintPlayed = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { camera.coach.announceVoiceCommands() }
+        CoachScreen(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number, onStop: stop)
+            .overlay(alignment: .top) { topBar }
+            .background(Color.black)
+            .toolbar(.hidden, for: .navigationBar)
+            .alert("Couldn't save this practice", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
             }
-        }
-        .onDisappear { listener.stop() }
+            .onAppear {
+                listener.onCommand = handle
+                listener.onNotUnderstood = { camera.coach.sayLine("not_caught") }
+                listener.isCoachSpeaking = { camera.coach.isCurrentlySpeaking }
+                listener.isCoachSayingCommands = { camera.coach.isSayingCommandWords }
+                listener.start(language: AppText.language)
+                if !hintPlayed {
+                    hintPlayed = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { camera.coach.announceVoiceCommands() }
+                }
+            }
+            .onDisappear { listener.stop() }
     }
 
-    /// Shows that the coach is listening, and what can be said.
-    @ViewBuilder private var listeningBadge: some View {
-        switch listener.state {
-        case .listening:
-            Label("Listening: say help, repeat, next or stop", systemImage: "mic.fill")
-                .font(.headline)
-                .foregroundStyle(Color.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        case .unavailable(let reason):
-            Label(reason, systemImage: "mic.slash.fill")
-                .font(.headline)
-                .foregroundStyle(Color.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        case .off:
-            EmptyView()
+    /// The move's name, and whether the coach is listening, on top of the camera.
+    private var topBar: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(LocalizedStringKey(stance.name))
+                .font(.title.bold())
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            micBadge
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .background(.black.opacity(0.6), in: .rect(cornerRadius: 22))
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+    }
+
+    @ViewBuilder private var micBadge: some View {
+        if let heard {
+            Label(heard, systemImage: "ear.fill")
+                .font(.title3.bold())
+                .foregroundStyle(.black)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Color.signal, in: .capsule)
+                .accessibilityHidden(true)
+        } else {
+            switch listener.state {
+            case .listening:
+                Image(systemName: "mic.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(.black)
+                    .frame(width: 48, height: 48)
+                    .background(Color.signal, in: .circle)
+                    .accessibilityLabel(Text("Listening: say help, repeat, next or stop"))
+            case .unavailable(let reason):
+                Image(systemName: "mic.slash.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(0.25), in: .circle)
+                    .accessibilityLabel(Text(reason))
+            case .off:
+                EmptyView()
+            }
+        }
+    }
+
+    private func showHeard(_ command: VoiceCommand) {
+        let word = switch command {
+        case .help: "Help"
+        case .repeatLast: "Repeat"
+        case .next: "Next"
+        case .stop: "Stop"
+        }
+        heard = AppText.string(word)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { heard = nil }
+    }
+
+    private func stop() {
+        camera.coach.stopSpeaking()
+        listener.stop()
+        if save() { closePractice?() ?? dismiss() }
     }
 
     private func handle(_ command: VoiceCommand) {
         let coach = camera.coach
+        showHeard(command)
+        AudioServicesPlaySystemSound(1057)  // a short tick: "I heard you"
         switch command {
         case .help: coach.helpRequested()
         case .repeatLast: coach.repeatRequested()
         case .next: coach.nextRequested()
-        case .stop:
-            coach.stopSpeaking()
-            listener.stop()
-            if save() { closePractice?() ?? dismiss() }
+        case .stop: stop()
         }
-    }
-
-    private func finish() {
-        if save() { dismiss() }
     }
 
     /// Saves this practice. Returns false (and shows an alert) if it couldn't.

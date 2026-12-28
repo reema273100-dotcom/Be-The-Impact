@@ -7,110 +7,35 @@ struct CoachScreen: View {
     /// The move picked in the app. When set, the coach starts at that move
     /// and Practice Again restarts it.
     var stanceNumber: Int? = nil
+    /// Big Stop button during practice; Done once the move is finished.
+    var onStop: () -> Void = {}
     @AppStorage(SettingKey.coachLanguage) private var language = CoachLanguage.arabic
 
-    /// The coach works in English; in Arabic its lines are shown in Arabic.
-    private func shown(_ english: String) -> String {
-        language == .arabic ? CoachArabic.text(for: english) : english
-    }
+    private var arabic: Bool { language == .arabic }
+    private var finished: Bool { coach.currentStage == .completed }
 
     var body: some View {
-        ZStack {
-            // 1. Live camera feed
-            CameraPreviewView(
-                cameraManager: cameraManager,
-                session: cameraManager.captureSession,
-                isSessionRunning: cameraManager.isSessionRunning
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            // The camera and skeleton never mirror for Arabic, so left and right stay true.
-            .environment(\.layoutDirection, .leftToRight)
-
-            // 2. Real-time skeleton tracking overlay (Face + Hands + Body)
-            SkeletonOverlayView(
-                points: coach.bodyPoints,
-                bufferSize: coach.bufferSize,
-                frontKneeGood: coach.frontKneeGood,
-                backKneeGood: coach.backKneeGood,
-                frontKneeAngle: coach.frontKneeAngle,
-                backKneeAngle: coach.backKneeAngle
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            // The camera and skeleton never mirror for Arabic, so left and right stay true.
-            .environment(\.layoutDirection, .leftToRight)
-
-            // 3. High-contrast HUD
-            VStack(spacing: 14) {
-                HStack(spacing: 14) {
-                    AngleBadge(
-                        title: language == .arabic ? CoachArabic.title(for: coach.leftKneeTitle) : coach.leftKneeTitle,
-                        angle: coach.frontKneeAngle,
-                        targetHint: language == .arabic ? CoachArabic.hint(for: coach.leftTargetHint) : coach.leftTargetHint,
-                        isGood: coach.frontKneeGood && coach.frontKneeAngle > 0
-                    )
-                    AngleBadge(
-                        title: language == .arabic ? CoachArabic.title(for: coach.rightKneeTitle) : coach.rightKneeTitle,
-                        angle: coach.backKneeAngle,
-                        targetHint: language == .arabic ? CoachArabic.hint(for: coach.rightTargetHint) : coach.rightTargetHint,
-                        isGood: coach.backKneeGood && coach.backKneeAngle > 0
-                    )
-                }
-                .environment(\.layoutDirection, .leftToRight)
-                .padding(.top, 12)
-
-                Spacer()
-
-                VStack(spacing: 12) {
-                    Text(language == .arabic ? CoachArabic.title(for: coach.stageTitle) : coach.stageTitle)
-                        .font(.headline.weight(.heavy))
-                        .tracking(1.1)
-                        .foregroundStyle(coach.isStanceValid ? Color.green : Color.yellow)
-
-                    Text(shown(coach.statusText))
-                        .font(.title3.bold())
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    ProgressView(value: coach.holdProgress)
-                        .tint(coach.isStanceValid ? .green : .yellow)
-                        .scaleEffect(x: 1, y: 2.0, anchor: .center)
-                        .padding(.horizontal, 8)
-                        .accessibilityLabel(Text("Hold progress \(Int(coach.holdProgress * 100)) percent"))
-
-                    Button {
-                        if let stanceNumber {
-                            coach.start(stanceNumber: stanceNumber)
-                        } else {
-                            coach.resetLesson()
-                        }
-                    } label: {
-                        Label("Practice Again", systemImage: "arrow.counterclockwise")
-                            .font(.headline.bold())
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .padding(.top, 4)
-                    .accessibilityLabel(stanceNumber == nil ? Text("Practice Again. Resets the lesson back to step 1.") : Text("Practice Again. Starts this move over."))
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(Color.black.opacity(0.84))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                .stroke(coach.isStanceValid ? Color.green : Color.yellow, lineWidth: 3)
-                        )
+        ZStack(alignment: .bottom) {
+            // Live camera feed and skeleton. They never mirror for Arabic,
+            // so left and right stay true.
+            Group {
+                CameraPreviewView(
+                    cameraManager: cameraManager,
+                    session: cameraManager.captureSession,
+                    isSessionRunning: cameraManager.isSessionRunning
                 )
-                .padding(.bottom, 16)
+                SkeletonOverlayView(
+                    points: coach.bodyPoints,
+                    bufferSize: coach.bufferSize,
+                    frontKneeGood: coach.frontKneeGood,
+                    backKneeGood: coach.backKneeGood
+                )
             }
-            .padding(.horizontal, 16)
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+            .environment(\.layoutDirection, .leftToRight)
+
+            instructionPanel
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -122,6 +47,81 @@ struct CoachScreen: View {
             cameraManager.stopSession()
         }
     }
+
+    private var shownStatus: String {
+        #if DEBUG
+        // Screenshots in the simulator, which has no camera.
+        if CommandLine.arguments.contains("-screenshotCoach") {
+            return "Move 2. Turn to face left and step your right foot forward into Zenkutsu-dachi."
+        }
+        #endif
+        return coach.statusText
+    }
+
+    /// One short instruction, one "that's right, hold" signal, one big button.
+    private var instructionPanel: some View {
+        VStack(spacing: 18) {
+            holdSignal
+
+            Text(CoachLines.shown(shownStatus, arabic: arabic))
+                .font(.system(size: 34, weight: .heavy))
+                .foregroundStyle(Color.ink)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.updatesFrequently)
+
+            if finished {
+                Button {
+                    if let stanceNumber { coach.start(stanceNumber: stanceNumber) } else { coach.resetLesson() }
+                } label: {
+                    Label("Practice Again", systemImage: "arrow.counterclockwise")
+                }
+                .buttonStyle(FilledButtonStyle(fill: .chip, text: .ink))
+
+                Button("Done", action: onStop)
+                    .buttonStyle(FilledButtonStyle())
+            } else {
+                Button(action: onStop) {
+                    Label("Stop", systemImage: "stop.fill")
+                }
+                .buttonStyle(FilledButtonStyle())
+                .accessibilityHint(Text("Saves this practice and goes back"))
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 22)
+        .padding(.bottom, 12)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+                .fill(Color.screen)
+                .ignoresSafeArea(edges: .bottom)
+        )
+    }
+
+    /// Green and full when the pose is right and held; otherwise a plain track.
+    private var holdSignal: some View {
+        HStack(spacing: 14) {
+            Image(systemName: coach.isStanceValid || finished ? "checkmark.circle.fill" : "figure.stand")
+                .font(.system(size: 34, weight: .bold))
+                .foregroundStyle(coach.isStanceValid || finished ? Color.green : Color.ink)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.chip)
+                    Capsule()
+                        .fill(Color.green)
+                        .frame(width: geo.size.width * (finished ? 1 : coach.holdProgress))
+                }
+            }
+            .frame(height: 18)
+            .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(coach.isStanceValid ? Text("Right. Hold") : Text("Keep going"))
+        .accessibilityValue(Text("\(Int((finished ? 1 : coach.holdProgress) * 100)) percent"))
+    }
 }
 
 // MARK: - Live Skeleton & Joint Overlay (Face + Wrists + Thumb/Index/Pinky + Body)
@@ -130,8 +130,6 @@ private struct SkeletonOverlayView: View {
     let bufferSize: CGSize
     let frontKneeGood: Bool
     let backKneeGood: Bool
-    let frontKneeAngle: Double
-    let backKneeAngle: Double
 
     private let connections: [(Int, Int)] = [
         // Face contour (ears -> eyes -> nose -> mouth)
@@ -213,18 +211,6 @@ private struct SkeletonOverlayView: View {
                     }
                 }
 
-                let leftKneePt = mapPoint(points[25], in: geo.size)
-                let rightKneePt = mapPoint(points[26], in: geo.size)
-
-                if frontKneeAngle > 0 {
-                    KneeTag(angle: frontKneeAngle, isGood: frontKneeGood)
-                        .position(x: leftKneePt.x - 42, y: leftKneePt.y - 24)
-                }
-
-                if backKneeAngle > 0 {
-                    KneeTag(angle: backKneeAngle, isGood: backKneeGood)
-                        .position(x: rightKneePt.x + 42, y: rightKneePt.y + 24)
-                }
             }
         }
     }
@@ -251,57 +237,6 @@ private struct SkeletonOverlayView: View {
             x: mappedX * viewSize.width,
             y: mappedY * viewSize.height
         )
-    }
-}
-
-private struct KneeTag: View {
-    let angle: Double
-    let isGood: Bool
-
-    var body: some View {
-        Text("\(Int(angle.rounded()))°")
-            .font(.caption.weight(.heavy))
-            .foregroundStyle(.black)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(isGood ? Color.green : Color.yellow)
-            .clipShape(Capsule())
-            .shadow(radius: 3)
-    }
-}
-
-private struct AngleBadge: View {
-    let title: String
-    let angle: Double
-    let targetHint: String
-    let isGood: Bool
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Text(title.uppercased())
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
-
-            Text(angle > 0 ? "\(Int(angle.rounded()))°" : "--")
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                .foregroundStyle(isGood ? .green : .white)
-
-            Text(targetHint)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isGood ? .green : .white)
-        }
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.black.opacity(0.78))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(isGood ? Color.green : Color.clear, lineWidth: 2)
-                )
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(title + ": " + (angle > 0 ? AppText.format("%lld degrees", Int(angle.rounded())) : AppText.string("not detected")) + ". " + targetHint)
     }
 }
 
