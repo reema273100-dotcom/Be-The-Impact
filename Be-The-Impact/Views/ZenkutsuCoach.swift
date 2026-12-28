@@ -71,7 +71,7 @@ enum StanceStage: Int, CaseIterable {
     }
 }
 
-final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate, @unchecked Sendable {
     @Published var statusText: String = "Face the camera in Yoi and step back until your full body is visible."
     @Published var stageTitle: String = StanceStage.findBody.title
     @Published var frontKneeAngle: Double = 0
@@ -92,6 +92,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private let synthesizer = AVSpeechSynthesizer()
     private let hapticGenerator = UINotificationFeedbackGenerator()
     private var isCurrentlySpeaking: Bool = false
+    /// Plays Yara's Arabic recordings (Coach Audio folder) in place of the iPhone voice.
+    private var clipPlayer: AVAudioPlayer?
 
     // 4-frame smoothing for responsive, lag-free updates
     private var leftKneeHistory: [Double] = []
@@ -151,6 +153,20 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         isCurrentlySpeaking = false
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        isCurrentlySpeaking = false
+    }
+
+    /// Silences the coach, for example when the practice screen closes.
+    func stopSpeaking() {
+        DispatchQueue.main.async {
+            self.synthesizer.stopSpeaking(at: .immediate)
+            self.clipPlayer?.stop()
+            self.clipPlayer = nil
+            self.isCurrentlySpeaking = false
+        }
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
@@ -1253,6 +1269,15 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         lastSpokenCue = text
         lastSpokenTime = Date()
 
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: SettingKey.voiceCues) != nil, !defaults.bool(forKey: SettingKey.voiceCues) { return }
+        let language = CoachLanguage(rawValue: defaults.string(forKey: SettingKey.coachLanguage) ?? "") ?? .arabic
+        let speed = SpeakingSpeed(rawValue: defaults.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
+        if language == .arabic {
+            speakArabic(text, interrupt: interrupt, speed: speed)
+            return
+        }
+
         // Phonetic pronunciation map for natural iOS TTS coaching calls
         var spokenText = text
         let pronunciations: [(pattern: String, replacement: String)] = [
@@ -1277,8 +1302,36 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 self.synthesizer.stopSpeaking(at: .word)
             }
             let utterance = AVSpeechUtterance(string: spokenText)
-            utterance.rate = 0.50
+            utterance.rate = switch speed { case .slow: 0.42; case .normal: 0.50; case .fast: 0.57 }
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+            self.synthesizer.speak(utterance)
+        }
+    }
+
+    /// Arabic: Yara's recording when there is one for this line, otherwise the Arabic iPhone voice.
+    private func speakArabic(_ text: String, interrupt: Bool, speed: SpeakingSpeed) {
+        let clipURL = CoachArabic.clips[text].flatMap { Bundle.main.url(forResource: $0, withExtension: "mp3") }
+        let arabic = CoachArabic.text(for: text)
+        DispatchQueue.main.async {
+            if interrupt && self.isCurrentlySpeaking {
+                self.synthesizer.stopSpeaking(at: .word)
+                self.clipPlayer?.stop()
+            }
+            if let clipURL, let player = try? AVAudioPlayer(contentsOf: clipURL) {
+                try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
+                self.synthesizer.stopSpeaking(at: .immediate)
+                player.delegate = self
+                self.clipPlayer = player
+                self.isCurrentlySpeaking = true
+                player.play()
+                return
+            }
+            let utterance = AVSpeechUtterance(string: arabic)
+            utterance.rate = switch speed { case .slow: 0.40; case .normal: 0.47; case .fast: 0.55 }
+            utterance.voice = AVSpeechSynthesisVoice.speechVoices()
+                .filter { $0.language.hasPrefix("ar") }
+                .max { $0.quality.rawValue < $1.quality.rawValue }
+                ?? AVSpeechSynthesisVoice(language: "ar-SA")
             self.synthesizer.speak(utterance)
         }
     }

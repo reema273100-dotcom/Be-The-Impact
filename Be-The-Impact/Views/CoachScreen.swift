@@ -7,6 +7,12 @@ struct CoachScreen: View {
     /// The move picked in the app. When set, the coach starts at that move
     /// and Practice Again restarts it.
     var stanceNumber: Int? = nil
+    @AppStorage(SettingKey.coachLanguage) private var language = CoachLanguage.arabic
+
+    /// The coach works in English; in Arabic its lines are shown in Arabic.
+    private func shown(_ english: String) -> String {
+        language == .arabic ? CoachArabic.text(for: english) : english
+    }
 
     var body: some View {
         ZStack {
@@ -35,15 +41,15 @@ struct CoachScreen: View {
             VStack(spacing: 14) {
                 HStack(spacing: 14) {
                     AngleBadge(
-                        title: coach.leftKneeTitle,
+                        title: language == .arabic ? CoachArabic.title(for: coach.leftKneeTitle) : coach.leftKneeTitle,
                         angle: coach.frontKneeAngle,
-                        targetHint: coach.leftTargetHint,
+                        targetHint: language == .arabic ? CoachArabic.hint(for: coach.leftTargetHint) : coach.leftTargetHint,
                         isGood: coach.frontKneeGood && coach.frontKneeAngle > 0
                     )
                     AngleBadge(
-                        title: coach.rightKneeTitle,
+                        title: language == .arabic ? CoachArabic.title(for: coach.rightKneeTitle) : coach.rightKneeTitle,
                         angle: coach.backKneeAngle,
-                        targetHint: coach.rightTargetHint,
+                        targetHint: language == .arabic ? CoachArabic.hint(for: coach.rightTargetHint) : coach.rightTargetHint,
                         isGood: coach.backKneeGood && coach.backKneeAngle > 0
                     )
                 }
@@ -52,12 +58,12 @@ struct CoachScreen: View {
                 Spacer()
 
                 VStack(spacing: 12) {
-                    Text(coach.stageTitle)
+                    Text(language == .arabic ? CoachArabic.title(for: coach.stageTitle) : coach.stageTitle)
                         .font(.headline.weight(.heavy))
                         .tracking(1.1)
                         .foregroundStyle(coach.isStanceValid ? Color.green : Color.yellow)
 
-                    Text(coach.statusText)
+                    Text(shown(coach.statusText))
                         .font(.title3.bold())
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)

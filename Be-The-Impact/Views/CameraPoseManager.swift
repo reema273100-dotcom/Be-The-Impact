@@ -268,6 +268,7 @@ final class CameraPoseManager: ObservableObject {
     }
 
     func stopSession() {
+        coach.stopSpeaking()
         previewRotationObservation?.invalidate()
         captureRotationObservation?.invalidate()
         rotationCoordinator = nil
