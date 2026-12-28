@@ -158,6 +158,9 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func resetLesson() {
+        plan = []
+        planName = ""
+        pendingPlanCue = nil
         currentStage = .findBody
         stageEnteredTime = Date()
         stageSuccessStartTime = nil
@@ -190,14 +193,48 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         speak(resetCue, interrupt: true)
     }
 
-    func start(stanceNumber: Int) {
-        let targetStage: StanceStage
+    // MARK: - One move button = one technique
+    // Each move button in the app practises only its own technique, then finishes:
+    // 1 Gedan-barai = moves 1, 3, 5; 2 Chudan Oi-zuki = moves 2, 4; 3 Age-uke = moves 6, 7, 8.
+    // The lesson always begins in Yoi (findBody); no plan = the whole lesson, as before.
+    private var plan: [StanceStage] = []
+    private var planName = ""
+    private var pendingPlanCue: String?
+
+    private static func plan(for stanceNumber: Int) -> (name: String, stages: [StanceStage])? {
         switch stanceNumber {
-        case 1: targetStage = .move1DownBlock
-        case 2: targetStage = .move2PunchAndHold
-        case 3: targetStage = .move6AgeUke
-        default: targetStage = .findBody
+        case 1: return ("Gedan-barai", [.move1Step, .move1Knee, .move1BackLeg, .move1DownBlock,
+                                        .move3TurnAndStep, .move3StanceAndBlock,
+                                        .move5TurnAndStep, .move5StanceAndBlock])
+        case 2: return ("Chudan Oi-zuki", [.move2Step, .move2KneeAndBackLeg, .move2PunchAndHold,
+                                           .move4StepForward, .move4StanceAndPunch])
+        case 3: return ("Age-uke", [.move6AgeUke, .move7AgeUke, .move8AgeUke])
+        default: return nil
         }
+    }
+
+    /// What the coach says when a button jumps to a move that does not follow the one before it.
+    private func entryCue(for stage: StanceStage) -> String {
+        switch stage {
+        case .move1Step: return "Move 1. Turn left into Zenkutsu-dachi, left front stance, and prepare your left foot forward."
+        case .move2Step: return "Move 2. Turn to face left and step your right foot forward into Zenkutsu-dachi."
+        case .move3TurnAndStep: return "Move 3. Turn 180 degrees to your right into Zenkutsu-dachi with your right foot forward."
+        case .move4StepForward: return "Move 4. Turn to face right and step your left foot forward into Zenkutsu-dachi."
+        case .move5TurnAndStep: return "Move 5. Turn 90 degrees left to face forward into Zenkutsu-dachi with your left foot forward."
+        case .move6AgeUke: return "Move 6. Step right forward into Zenkutsu-dachi with right Age-uke rising block."
+        default: return stage.title.capitalized
+        }
+    }
+
+    private var planDoneMessage: String { "Great work! You finished \(planName)." }
+
+    func start(stanceNumber: Int) {
+        let chosen = Self.plan(for: stanceNumber)
+        plan = chosen?.stages ?? []
+        planName = chosen?.name ?? ""
+        pendingPlanCue = nil
+        let targetStage = StanceStage.findBody
+        let intro = chosen.map { "\($0.name). Face the camera in Yoi." } ?? "Face the camera in Yoi."
 
         currentStage = targetStage
         stageEnteredTime = Date()
@@ -208,10 +245,11 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
         DispatchQueue.main.async {
             self.stageTitle = targetStage.title
-            self.statusText = "Get into \(targetStage.title) facing the camera."
+            self.statusText = intro
             self.isStanceValid = false
             self.holdProgress = 0
         }
+        speak(intro, interrupt: true)
     }
 
     func process(landmarks: [NormalizedLandmark], worldLandmarks: [Landmark], bufferSize: CGSize = CGSize(width: 480, height: 640)) {
@@ -395,7 +433,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             strideRatio: smoothStrideRatio
         )
 
-        let stepResult = evaluateGuidedStep(
+        let rawStepResult = evaluateGuidedStep(
             isFacingCamera: isFacingCamera,
             torsoTurnedLeft: torsoTurnedLeft,
             faceTurnedLeft: faceTurnedLeft,
@@ -417,8 +455,9 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             strideRatio: smoothStrideRatio,
             isSettled: isSettled
         )
+        let stepResult = applyPlan(to: rawStepResult)
 
-        let newTitle = currentStage.title
+        let newTitle = currentStage == .completed && !plan.isEmpty ? planName.uppercased() + " COMPLETE" : currentStage.title
         let newValid = (currentStage == .completed)
 
         let leftTitle: String
@@ -1138,7 +1177,41 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
     }
 
-    private func transitionTo(_ nextStage: StanceStage) {
+    /// Swaps in the move button's own cues: the cue for a skipped-to move, and its finish.
+    private func applyPlan(to result: StepEvaluation) -> StepEvaluation {
+        guard !plan.isEmpty else { return result }
+        if currentStage == .completed {
+            let spoken = (result.spokenCue != nil || pendingPlanCue != nil) ? planDoneMessage : nil
+            pendingPlanCue = nil
+            return StepEvaluation(message: planDoneMessage, progress: 1.0, spokenCue: spoken, interrupt: true)
+        }
+        if let cue = pendingPlanCue {
+            pendingPlanCue = nil
+            return StepEvaluation(message: cue, progress: 0, spokenCue: cue, interrupt: true)
+        }
+        return result
+    }
+
+    private func transitionTo(_ requestedStage: StanceStage) {
+        var nextStage = requestedStage
+        if !plan.isEmpty {
+            if currentStage == .findBody {
+                nextStage = plan[0]
+            } else if let index = plan.firstIndex(of: currentStage) {
+                guard index + 1 < plan.count else {
+                    // Last step of this move button: finish instead of going on to the next move.
+                    currentStage = .completed
+                    stageEnteredTime = Date()
+                    stageSuccessStartTime = nil
+                    settledStartTime = nil
+                    pendingPlanCue = planDoneMessage
+                    playStepLockFeedback(isFinal: true)
+                    return
+                }
+                nextStage = plan[index + 1]
+            }
+            if nextStage != requestedStage { pendingPlanCue = entryCue(for: nextStage) }
+        }
         currentStage = nextStage
         stageEnteredTime = Date()
         stageSuccessStartTime = nil
