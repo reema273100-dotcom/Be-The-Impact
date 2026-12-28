@@ -242,6 +242,13 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
     }
 
+    /// Where a button begins, and where it goes back to if the feet leave the camera:
+    /// Yoi for the whole lesson and Gedan-barai, otherwise the button's first move.
+    private var startStage: StanceStage {
+        guard let first = plan.first, first != .move1Step else { return .findBody }
+        return first
+    }
+
     private var planDoneMessage: String { "Great work! You finished \(planName)." }
 
     func start(stanceNumber: Int) {
@@ -249,8 +256,11 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         plan = chosen?.stages ?? []
         planName = chosen?.name ?? ""
         pendingPlanCue = nil
-        let targetStage = StanceStage.findBody
-        let intro = chosen.map { "\($0.name). Face the camera in Yoi." } ?? "Face the camera in Yoi."
+        // Only Gedan-barai (move 1) begins in Yoi; the other buttons open straight on their first move.
+        let targetStage = startStage
+        let intro = targetStage == .findBody
+            ? (chosen.map { "\($0.name). Face the camera in Yoi." } ?? "Face the camera in Yoi.")
+            : entryCue(for: targetStage)
 
         currentStage = targetStage
         stageEnteredTime = Date()
@@ -296,8 +306,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         if !anklesInFrame {
             stageSuccessStartTime = nil
             settledStartTime = nil
-            if currentStage != .findBody && currentStage != .completed {
-                currentStage = .findBody
+            if currentStage != startStage && currentStage != .completed {
+                currentStage = startStage
                 stageEnteredTime = Date()
             }
             let msg = currentStage == .completed ? statusText : "Step back slightly so your feet stay in view."

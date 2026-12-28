@@ -5,18 +5,18 @@ import Foundation
 /// that Yara recorded are played from her recordings instead of the iPhone voice.
 enum CoachArabic {
     /// Recorded clips (in Coach Audio, .mp3), keyed by the English line they replace.
-    /// Matched by file name and recording order: please listen and check.
+    /// Matched by the names Yara gave the files (left / right).
     static let clips: [String: String] = [
         "Stand straight in Yoi facing the camera.": "yoi",
-        "Move 1. Turn left into Zenkutsu-dachi, left front stance, and prepare your left foot forward.": "move_zenkutsu-dachi",
-        "Gedan-barai! Left downward block. Angle your left arm down at 45 degrees and pull your right hikite to your hip.": "move_Gedan-barai",
-        "Chudan Oi-zuki! Right lunge punch straight forward at chest height, left hikite to your hip.": "move_oi_zuki",
-        "Gedan-barai! Right downward block. Bend your front right knee and lock your back left leg.": "move_gedan_barai",
-        "Chudan Oi-zuki! Left lunge punch straight forward at chest height, right hikite to your hip.": "move2_oi_zuki2mp3",
-        "Gedan-barai! Left downward block. Bend your front left knee and lock your back right leg.": "move2_gedan_barai",
-        "Move 6. Step right forward into Zenkutsu-dachi with right Age-uke rising block.": "move_age_uke",
-        "Move 7. Step left forward with left Age-uke rising block.": "move2_age_uke",
-        "Move 8. Step right forward with right Age-uke rising block.": "move3_age_uke_kiai",
+        "Move 1. Turn left into Zenkutsu-dachi, left front stance, and prepare your left foot forward.": "zenkutsu_dachi_left",
+        "Gedan-barai! Left downward block. Angle your left arm down at 45 degrees and pull your right hikite to your hip.": "gedan_barai_left",
+        "Chudan Oi-zuki! Right lunge punch straight forward at chest height, left hikite to your hip.": "oi_zuki_right",
+        "Gedan-barai! Right downward block. Bend your front right knee and lock your back left leg.": "gedan_barai_right",
+        "Chudan Oi-zuki! Left lunge punch straight forward at chest height, right hikite to your hip.": "oi_zuki_left",
+        "Gedan-barai! Left downward block. Bend your front left knee and lock your back right leg.": "gedan_barai_left_2",
+        "Move 6. Step right forward into Zenkutsu-dachi with right Age-uke rising block.": "age_uke_right",
+        "Move 7. Step left forward with left Age-uke rising block.": "age_uke_left",
+        "Move 8. Step right forward with right Age-uke rising block.": "age_uke_kiai",
     ]
 
     static let moveNames: [String: String] = [
