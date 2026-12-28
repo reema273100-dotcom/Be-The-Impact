@@ -35,3 +35,15 @@ extension View {
     /// Shows the app in the language picked in Settings, right to left for Arabic.
     func appLanguage() -> some View { modifier(AppLanguageModifier()) }
 }
+
+/// Closes the whole practice and goes back to Home (used by the voice command "stop").
+private struct ClosePracticeKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var closePractice: (() -> Void)? {
+        get { self[ClosePracticeKey.self] }
+        set { self[ClosePracticeKey.self] = newValue }
+    }
+}

@@ -22,7 +22,9 @@ struct HomeView: View {
         .background(Color.screen)
         // Full screen, so the tab bar is untouched and comes back on close.
         .fullScreenCover(isPresented: $isPractising) {
-            NavigationStack { StancesView() }.appLanguage()
+            NavigationStack { StancesView() }
+                .appLanguage()
+                .environment(\.closePractice, { isPractising = false })
         }
     }
 

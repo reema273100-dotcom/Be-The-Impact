@@ -12,33 +12,46 @@
       }
     },
     "%@: %@. %@" : {
+      "extractionState" : "stale",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$@. %3$@"
-          }
-        },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "%1$@: %2$@. %3$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
             "value" : "%1$@: %2$@. %3$@"
           }
         }
       }
     },
     "%@Score %lld of 100. %@" : {
+      "extractionState" : "stale",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@الدرجة %2$lld من 100. %3$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@Score %2$lld of 100. %3$@"
           }
-        },
+        }
+      }
+    },
+    "%lld degrees" : {
+      "extractionState" : "stale",
+      "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@الدرجة %2$lld من 100. %3$@"
+            "value" : "%lld درجة"
           }
         }
       }
@@ -58,18 +71,6 @@
         "ar" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "يوم تدريب واحد هذا الأسبوع"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "يوما تدريب هذا الأسبوع"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -82,10 +83,22 @@
                   "value" : "%lld يوم تدريب هذا الأسبوع"
                 }
               },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "يوم تدريب واحد هذا الأسبوع"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld يوم تدريب هذا الأسبوع"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "يوما تدريب هذا الأسبوع"
                 }
               }
             }
@@ -98,18 +111,6 @@
         "ar" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تدريب واحد"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تدريبان"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -122,13 +123,36 @@
                   "value" : "%lld تدريبًا"
                 }
               },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تدريب واحد"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld تدريب"
                 }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تدريبان"
+                }
               }
             }
+          }
+        }
+      }
+    },
+    "Age-uke" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آغي أوكي"
           }
         }
       }
@@ -139,6 +163,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "رجوع"
+          }
+        }
+      }
+    },
+    "Back straight" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الظهر مستقيم"
           }
         }
       }
@@ -180,6 +215,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الكاميرا متوقفة"
+          }
+        }
+      }
+    },
+    "Chest-level • Zenkutsu-dachi" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بمستوى الصدر • زنكتسو داتشي"
+          }
+        }
+      }
+    },
+    "Chudan Oi-zuki" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تشودان أوي زوكي"
           }
         }
       }
@@ -284,12 +341,34 @@
         }
       }
     },
+    "Elbow bent 90° • Zenkutsu-dachi" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المرفق مثني 90° • زنكتسو داتشي"
+          }
+        }
+      }
+    },
     "English" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "English"
+          }
+        }
+      }
+    },
+    "Excellent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ممتاز"
           }
         }
       }
@@ -344,6 +423,39 @@
         }
       }
     },
+    "Fix next:" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صحّح بعد ذلك:"
+          }
+        }
+      }
+    },
+    "Front knee over the toes" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الركبة الأمامية فوق أصابع القدم"
+          }
+        }
+      }
+    },
+    "Gedan-barai" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غيدان باراي"
+          }
+        }
+      }
+    },
     "Get notifications that remind you to practice." : {
       "localizations" : {
         "ar" : {
@@ -384,12 +496,34 @@
         }
       }
     },
+    "Good form" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أداء جيد"
+          }
+        }
+      }
+    },
     "Good morning" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "صباح الخير"
+          }
+        }
+      }
+    },
+    "Heian Shodan" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هيان شودان"
           }
         }
       }
@@ -414,12 +548,34 @@
         }
       }
     },
+    "Keep practising" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "واصل التدريب"
+          }
+        }
+      }
+    },
     "Learn and practice Kata" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعلُّم الكاتا والتدرُّب عليها"
+          }
+        }
+      }
+    },
+    "Left & Right • Zenkutsu-dachi" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يسار ويمين • زنكتسو داتشي"
           }
         }
       }
@@ -500,6 +656,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "عادي"
+          }
+        }
+      }
+    },
+    "not detected" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير مرصودة"
           }
         }
       }
@@ -659,18 +826,6 @@
         "ar" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تدرّبت مرة واحدة"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "تدرّبت مرتين"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -683,10 +838,22 @@
                   "value" : "تدرّبت %lld مرة"
                 }
               },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تدرّبت مرة واحدة"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "تدرّبت %lld مرة"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "تدرّبت مرتين"
                 }
               }
             }
@@ -744,12 +911,45 @@
         }
       }
     },
+    "Sample." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مثال."
+          }
+        }
+      }
+    },
     "Score %lld" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "الدرجة %lld"
+          }
+        }
+      }
+    },
+    "Score %lld of 100." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الدرجة %lld من 100."
+          }
+        }
+      }
+    },
+    "Score %lld." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الدرجة %lld."
           }
         }
       }
@@ -899,18 +1099,6 @@
         "ar" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "أيام متتالية: يوم واحد"
-                }
-              },
-              "two" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "أيام متتالية: يومان"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -923,10 +1111,22 @@
                   "value" : "أيام متتالية: %lld يومًا"
                 }
               },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أيام متتالية: يوم واحد"
+                }
+              },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "أيام متتالية: %lld يوم"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "أيام متتالية: يومان"
                 }
               }
             }
@@ -946,16 +1146,16 @@
     },
     "This week: practised %lld of 7 days. Streak: %lld days." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This week: practised %1$lld of 7 days. Streak: %2$lld days."
-          }
-        },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "هذا الأسبوع: تدرّبت %1$lld من 7 أيام. الأيام المتتالية: %2$lld."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This week: practised %1$lld of 7 days. Streak: %2$lld days."
           }
         }
       }
@@ -1006,6 +1206,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اليوم، تدرّبت"
+          }
+        }
+      }
+    },
+    "Turn your back foot out a little more" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدر قدمك الخلفية للخارج قليلًا"
           }
         }
       }
@@ -1114,6 +1325,17 @@
         }
       }
     },
+    "Went well:" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما أحسنت فيه:"
+          }
+        }
+      }
+    },
     "What went well" : {
       "localizations" : {
         "ar" : {
@@ -1164,202 +1386,12 @@
         }
       }
     },
-    "Heian Shodan" : {
+    "Listening: say help, repeat, next or stop" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هيان شودان"
-          }
-        }
-      }
-    },
-    "Gedan-barai" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "غيدان باراي"
-          }
-        }
-      }
-    },
-    "Chudan Oi-zuki" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تشودان أوي زوكي"
-          }
-        }
-      }
-    },
-    "Age-uke" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "آغي أوكي"
-          }
-        }
-      }
-    },
-    "Left & Right • Zenkutsu-dachi" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يسار ويمين • زنكتسو داتشي"
-          }
-        }
-      }
-    },
-    "Chest-level • Zenkutsu-dachi" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "بمستوى الصدر • زنكتسو داتشي"
-          }
-        }
-      }
-    },
-    "Elbow bent 90° • Zenkutsu-dachi" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "المرفق مثني 90° • زنكتسو داتشي"
-          }
-        }
-      }
-    },
-    "Excellent" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ممتاز"
-          }
-        }
-      }
-    },
-    "Good form" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أداء جيد"
-          }
-        }
-      }
-    },
-    "Keep practising" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "واصل التدريب"
-          }
-        }
-      }
-    },
-    "Sample." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "مثال."
-          }
-        }
-      }
-    },
-    "Score %lld of 100." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الدرجة %lld من 100."
-          }
-        }
-      }
-    },
-    "Score %lld." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الدرجة %lld."
-          }
-        }
-      }
-    },
-    "Went well:" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ما أحسنت فيه:"
-          }
-        }
-      }
-    },
-    "Fix next:" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "صحّح بعد ذلك:"
-          }
-        }
-      }
-    },
-    "Back straight" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الظهر مستقيم"
-          }
-        }
-      }
-    },
-    "Front knee over the toes" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الركبة الأمامية فوق أصابع القدم"
-          }
-        }
-      }
-    },
-    "Turn your back foot out a little more" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "أدر قدمك الخلفية للخارج قليلًا"
-          }
-        }
-      }
-    },
-    "%lld degrees" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld درجة"
-          }
-        }
-      }
-    },
-    "not detected" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "غير مرصودة"
+            "value" : "أستمع إليك: قل ساعدني، أو عيد، أو التالي، أو وقف"
           }
         }
       }

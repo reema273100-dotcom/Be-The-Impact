@@ -42,6 +42,42 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Shown by iOS when it asks for the microphone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستمع المدرب أثناء التدريب لأوامر مثل: ساعدني، عيد، التالي، وقف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The coach listens for help, repeat, next and stop while you practise."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "comment" : "Shown by iOS when it asks for speech recognition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحوّل ما تقوله إلى أوامر مثل: ساعدني أو وقف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turns what you say into commands like help or stop."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

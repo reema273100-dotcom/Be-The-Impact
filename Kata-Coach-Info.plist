@@ -4,6 +4,10 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Your camera checks your form, on your device only.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The coach listens for help, repeat, next and stop while you practise.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns what you say into commands like help or stop.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

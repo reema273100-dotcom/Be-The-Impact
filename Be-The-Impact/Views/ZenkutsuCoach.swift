@@ -153,14 +153,12 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         isCurrentlySpeaking = false
+        playNext()
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         isCurrentlySpeaking = false
-        if let next = queuedClip {
-            queuedClip = nil
-            playClip(next)
-        }
+        playNext()
     }
 
     /// Silences the coach, for example when the practice screen closes.
@@ -170,7 +168,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             self.clipPlayer?.stop()
             self.clipPlayer = nil
             self.isCurrentlySpeaking = false
-            self.queuedClip = nil
+            self.voiceQueue.removeAll()
         }
     }
 
@@ -243,7 +241,108 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         case .move4StepForward: return "Move 4. Turn to face right and step your left foot forward into Zenkutsu-dachi."
         case .move5TurnAndStep: return "Move 5. Turn 90 degrees left to face forward into Zenkutsu-dachi with your left foot forward."
         case .move6AgeUke: return "Move 6. Step right forward into Zenkutsu-dachi with right Age-uke rising block."
-        default: return stage.title.capitalized
+        default: return Self.stageInstructions[stage] ?? stage.title.capitalized
+        }
+    }
+
+    /// The instruction Shaden's coach gives when each step begins (her own words).
+    private static let stageInstructions: [StanceStage: String] = [
+        .findBody: "Stand straight in Yoi facing the camera.",
+        .move1Knee: "Now bend your front left knee forward.",
+        .move1BackLeg: "Now straighten your back right leg.",
+        .move1DownBlock: "Gedan-barai! Left downward block. Angle your left arm down at 45 degrees and pull your right hikite to your hip.",
+        .move2KneeAndBackLeg: "Bend your front right knee and lock your back left leg.",
+        .move2PunchAndHold: "Chudan Oi-zuki! Right lunge punch straight forward at chest height, left hikite to your hip.",
+        .move3StanceAndBlock: "Gedan-barai! Right downward block. Bend your front right knee and lock your back left leg.",
+        .move4StanceAndPunch: "Chudan Oi-zuki! Left lunge punch straight forward at chest height, right hikite to your hip.",
+        .move5StanceAndBlock: "Gedan-barai! Left downward block. Bend your front left knee and lock your back right leg.",
+        .move7AgeUke: "Move 7. Step left forward with left Age-uke rising block.",
+        .move8AgeUke: "Move 8. Step right forward with right Age-uke rising block.",
+    ]
+
+    // MARK: - Voice commands (from VoiceCommandListener)
+    /// The last step instruction given, for "repeat".
+    private var lastInstruction = ""
+
+    private var appLanguage: CoachLanguage {
+        CoachLanguage(rawValue: UserDefaults.standard.string(forKey: SettingKey.coachLanguage) ?? "") ?? .arabic
+    }
+
+    /// Main thread. Silences whatever is playing and says `line` now.
+    private func answer(_ english: String) {
+        synthesizer.stopSpeaking(at: .immediate)
+        clipPlayer?.stop()
+        voiceQueue.removeAll()
+        isCurrentlySpeaking = false
+        lastSpokenCue = english
+        lastSpokenTime = Date()
+        if appLanguage == .arabic {
+            if let url = CoachArabic.clips[english].flatMap({ Bundle.main.url(forResource: $0, withExtension: "mp3") }) {
+                enqueue(.clip(url))
+            } else {
+                enqueue(.speech(CoachArabic.text(for: english)))
+            }
+        } else {
+            speak(english, interrupt: true)
+        }
+    }
+
+    /// "I don't know how to do this": the step's instruction, then what the camera
+    /// sees needs fixing right now (the coach's current tip), if it is different.
+    func helpRequested() {
+        let instruction = currentStage == .completed ? planDoneMessage : entryCue(for: currentStage)
+        answer(instruction)
+        let now = statusText
+        if now != instruction, !now.isEmpty {
+            if appLanguage == .arabic {
+                if let url = CoachArabic.clips[now].flatMap({ Bundle.main.url(forResource: $0, withExtension: "mp3") }) {
+                    enqueue(.clip(url))
+                } else {
+                    enqueue(.speech(CoachArabic.text(for: now)))
+                }
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.speakAfterCurrent(now) }
+            }
+        }
+    }
+
+    /// English: queue a line after the one being spoken.
+    private func speakAfterCurrent(_ text: String) {
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.rate = 0.50
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        synthesizer.speak(utterance)
+    }
+
+    func repeatRequested() {
+        answer(lastInstruction.isEmpty ? entryCue(for: currentStage) : lastInstruction)
+    }
+
+    /// "Next": skip to the next step of this move, as if it had been passed.
+    func nextRequested() {
+        guard currentStage != .completed else { return }
+        let all = StanceStage.allCases
+        let natural = all.firstIndex(of: currentStage).flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil } ?? .completed
+        pendingPlanCue = nil
+        transitionTo(natural)
+        pendingPlanCue = nil
+        answer(currentStage == .completed ? planDoneMessage : entryCue(for: currentStage))
+        let title = currentStage == .completed && !plan.isEmpty ? planName.uppercased() + " COMPLETE" : currentStage.title
+        let message = currentStage == .completed ? planDoneMessage : entryCue(for: currentStage)
+        stageTitle = title
+        statusText = message
+        holdProgress = currentStage == .completed ? 1 : 0
+    }
+
+    /// Says once what the user can say, after the opening instruction.
+    func announceVoiceCommands() {
+        let line = appLanguage == .arabic
+            ? "تقدر تقول: ساعدني، أو عيد، أو التالي، أو وقف."
+            : "You can say help, repeat, next, or stop."
+        if appLanguage == .arabic {
+            enqueue(.speech(line))
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.speakAfterCurrent(line) }
         }
     }
 
@@ -1278,19 +1377,20 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let isLongStuckReminder = now.timeIntervalSince(lastSpokenTime) >= 10.0
 
         guard isNewFeedback || isLongStuckReminder else { return }
-        speak(text, interrupt: false)
+        speak(text, interrupt: false, reminder: !isNewFeedback)
     }
 
-    private func speak(_ text: String, interrupt: Bool) {
+    private func speak(_ text: String, interrupt: Bool, reminder: Bool = false) {
         lastSpokenCue = text
         lastSpokenTime = Date()
+        if interrupt { lastInstruction = text }
 
         let defaults = UserDefaults.standard
         if defaults.object(forKey: SettingKey.voiceCues) != nil, !defaults.bool(forKey: SettingKey.voiceCues) { return }
         let language = CoachLanguage(rawValue: defaults.string(forKey: SettingKey.coachLanguage) ?? "") ?? .arabic
         let speed = SpeakingSpeed(rawValue: defaults.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
         if language == .arabic {
-            speakArabic(text, interrupt: interrupt, speed: speed)
+            speakArabic(text, essential: interrupt || reminder, speed: speed)
             return
         }
 
@@ -1317,6 +1417,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             if interrupt && self.isCurrentlySpeaking {
                 self.synthesizer.stopSpeaking(at: .word)
             }
+            CoachAudioSession.activate()
             let utterance = AVSpeechUtterance(string: spokenText)
             utterance.rate = switch speed { case .slow: 0.42; case .normal: 0.50; case .fast: 0.57 }
             utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
@@ -1324,30 +1425,61 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
     }
 
-    /// Arabic: only Yara's recordings are played; lines without a recording stay on screen
-    /// and are not spoken, so no iPhone voice talks over her. A recording is never cut off:
-    /// one that arrives while another plays waits and plays right after it.
-    private var queuedClip: URL?
+    // MARK: - Arabic voice: one queue, nothing ever overlaps
+    // Yara's recording wherever there is one; otherwise the Arabic iPhone voice, but only
+    // for instructions (a new step, a turn, start, finish, "step back"), for a correction
+    // the user has been stuck on for 10 seconds, and for answers the user asks for.
+    // A first-time correction is shown on screen only.
+    private enum VoiceItem: Equatable {
+        case clip(URL)
+        case speech(String)
+    }
+    private var voiceQueue: [VoiceItem] = []
+    private var speechSpeed: SpeakingSpeed = .normal
 
-    private func speakArabic(_ text: String, interrupt: Bool, speed: SpeakingSpeed) {
-        guard let clipURL = CoachArabic.clips[text].flatMap({ Bundle.main.url(forResource: $0, withExtension: "mp3") }) else { return }
+    private func speakArabic(_ text: String, essential: Bool, speed: SpeakingSpeed) {
+        let item: VoiceItem
+        if let url = CoachArabic.clips[text].flatMap({ Bundle.main.url(forResource: $0, withExtension: "mp3") }) {
+            item = .clip(url)
+        } else if essential {
+            item = .speech(CoachArabic.text(for: text))
+        } else {
+            return
+        }
         DispatchQueue.main.async {
-            self.synthesizer.stopSpeaking(at: .immediate)
-            if let player = self.clipPlayer, player.isPlaying {
-                if player.url != clipURL { self.queuedClip = clipURL }
-                return
-            }
-            self.playClip(clipURL)
+            self.speechSpeed = speed
+            self.enqueue(item)
         }
     }
 
-    private func playClip(_ url: URL) {
-        guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
-        player.delegate = self
-        clipPlayer = player
+    /// Main thread only.
+    private func enqueue(_ item: VoiceItem) {
+        if voiceQueue.last == item { return }
+        voiceQueue.append(item)
+        if !isCurrentlySpeaking { playNext() }
+    }
+
+    /// Main thread only.
+    private func playNext() {
+        guard !voiceQueue.isEmpty else { isCurrentlySpeaking = false; return }
+        let item = voiceQueue.removeFirst()
+        CoachAudioSession.activate()
         isCurrentlySpeaking = true
-        player.play()
+        switch item {
+        case .clip(let url):
+            guard let player = try? AVAudioPlayer(contentsOf: url) else { playNext(); return }
+            player.delegate = self
+            clipPlayer = player
+            player.play()
+        case .speech(let text):
+            let utterance = AVSpeechUtterance(string: text)
+            utterance.rate = switch speechSpeed { case .slow: 0.40; case .normal: 0.47; case .fast: 0.55 }
+            utterance.voice = AVSpeechSynthesisVoice.speechVoices()
+                .filter { $0.language.hasPrefix("ar") }
+                .max { $0.quality.rawValue < $1.quality.rawValue }
+                ?? AVSpeechSynthesisVoice(language: "ar-SA")
+            synthesizer.speak(utterance)
+        }
     }
 
     private func distance3D(a: Landmark, b: Landmark) -> Double {
