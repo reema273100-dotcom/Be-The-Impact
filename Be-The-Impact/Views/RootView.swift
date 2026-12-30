@@ -14,8 +14,6 @@ struct RootView: View {
             switch onboarding.step {
             case .welcome:
                 WelcomeView(onContinue: onboarding.finishWelcome)
-            case .reminders:
-                RemindersView(onboarding: onboarding)
             case .camera:
                 CameraAccessView(onboarding: onboarding)
             case .finished:
@@ -25,6 +23,10 @@ struct RootView: View {
         .onChange(of: onboarding.step) {
             // Tells VoiceOver to start from the top of the new screen.
             AccessibilityNotification.ScreenChanged().post()
+        }
+        .task {
+            // iOS restarts the app when its language changes, so the reminders follow it.
+            RemindersViewModel().update()
         }
     }
 }

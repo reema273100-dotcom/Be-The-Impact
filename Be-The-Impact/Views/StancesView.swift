@@ -50,24 +50,22 @@ private struct StanceRow: View {
                 Text(LocalizedStringKey(stance.name))
                     .font(.title2.weight(.heavy))
                     .foregroundStyle(Color.ink)
-                if !stance.subtitle.isEmpty {
-                    Text(LocalizedStringKey(stance.subtitle))
-                        .font(.headline)
-                        .foregroundStyle(Color.ink)
-                }
+                Text(LocalizedStringKey(stance.plainName))
+                    .font(.headline)
+                    .foregroundStyle(Color.ink)
                 Group {
                     if timesPractised == 0 {
-                        Text("Not practised yet")
+                        Text("Not practiced yet")
                     } else {
                         Label {
-                            Text("Practised ^[\(timesPractised) time](inflect: true)")
+                            Text("Practiced ^[\(timesPractised) time](inflect: true)")
                         } icon: {
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accent)
                         }
                     }
                 }
-                .font(.headline)
-                .foregroundStyle(Color.ink)
+                .font(.subheadline)
+                .foregroundStyle(Color.mutedText)
                 .symbolRenderingMode(.palette)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

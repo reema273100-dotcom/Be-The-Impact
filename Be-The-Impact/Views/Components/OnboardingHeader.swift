@@ -5,9 +5,8 @@
 
 import SwiftUI
 
-/// The top row of each onboarding step: an optional Back button and "Step 1 of 2".
+/// The top row of an onboarding screen: an optional Back button.
 struct OnboardingHeader: View {
-    let step: Int
     var onBack: (() -> Void)?
 
     var body: some View {
@@ -24,9 +23,6 @@ struct OnboardingHeader: View {
                 .accessibilityLabel("Back")
             }
             Spacer()
-            Text("Step \(step) of \(2)")
-                .font(.footnote)
-                .foregroundStyle(Color.mutedText)
         }
         .frame(minHeight: 44)
     }

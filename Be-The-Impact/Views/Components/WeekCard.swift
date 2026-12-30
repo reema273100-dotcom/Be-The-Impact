@@ -2,34 +2,43 @@ import SwiftUI
 
 /// The week as a strip of 7 tall tiles. A practised day is filled and has a
 /// tick; today has a thick dark frame and a "Today" tag. So no day relies on
-/// colour alone.
+/// colour alone. The whole card is a button that opens Progress.
 struct WeekCard: View {
     let stats: PracticeStats
+    let action: () -> Void
 
     var body: some View {
         let week = stats.week
         let practised = week.filter(\.isPractised)
+        let locale = Locale.current
+        let names = practised.map { $0.date.formatted(.dateTime.weekday(.wide).locale(locale)) }
 
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(practised.count, format: .number)
-                    .font(.system(size: 56, weight: .black, design: .rounded))
-                    .foregroundStyle(Color.ink)
-                Text("of 7 days\nthis week")
-                    .font(.title3.weight(.heavy))
-                    .foregroundStyle(Color.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 10) {
+                    Text(practised.count, format: .number)
+                        .font(.system(size: 56, weight: .black, design: .rounded))
+                    // The 7 is a number, not text, so it uses the same digits as the count.
+                    Text("of \(week.count) days\nthis week")
+                        .font(.title3.weight(.heavy))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.forward").font(.title3.weight(.bold))
+                }
+                .foregroundStyle(Color.ink)
+                WeekStrip(stats: stats)
             }
-            WeekStrip(stats: stats)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.card, in: .rect(cornerRadius: 24))
+            .contentShape(.rect)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: .rect(cornerRadius: 24))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("This week: practised \(practised.count) of 7 days")
-        .accessibilityValue(practised.map { $0.date.formatted(.dateTime.weekday(.wide)) }.formatted(.list(type: .and)))
+        .buttonStyle(.plain)
+        .accessibilityLabel("This week: practiced \(practised.count) of \(week.count) days")
+        .accessibilityValue(names.formatted(.list(type: .and).locale(locale)))
+        .accessibilityHint("Opens Progress")
     }
-
 }
 
 /// The 7 day tiles on their own, for any card that shows the week.

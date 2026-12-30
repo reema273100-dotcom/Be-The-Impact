@@ -19,6 +19,11 @@ enum CoachLines {
         ("step_back", Line(ar: "ارجع ورا شوي لين يبان جسمك كله", en: "Step back so I can see all of you")),
         ("feet", Line(ar: "ارجع شوي، رجولك ما تبان", en: "Step back, I can't see your feet")),
         ("yoi", Line(ar: "خلّك واقف معتدل، وطالع الكاميرا", en: "Stand straight and face the camera")),
+        // Not recorded yet: the iPhone voice says these until ar_move_right, ar_move_left
+        // and ar_ready are added to Coach Audio.
+        ("move_right", Line(ar: "تحرّك يمين شوي", en: "Move a little to your right")),
+        ("move_left", Line(ar: "تحرّك يسار شوي", en: "Move a little to your left")),
+        ("ready", Line(ar: "أشوفك كامل. استعد", en: "I can see all of you. Get ready")),
         ("restart", Line(ar: "نبدأ من جديد", en: "Let's start over")),
         // Move names, said once at the start
         ("name_gedan", Line(ar: "غيدان باراي", en: "Gedan-barai")),
@@ -65,6 +70,9 @@ enum CoachLines {
     /// the user's own left and right, exactly as in her line.
     static let map: [String: [String]] = [
         // Ready / framing
+        "Move a little to your right.": ["move_right"],
+        "Move a little to your left.": ["move_left"],
+        "I can see all of you. Get ready.": ["ready"],
         "Face the camera in Yoi and step back until your full body is visible.": ["yoi", "step_back"],
         "Face the camera in Yoi.": ["yoi"],
         "Starting over. Face the camera in Yoi.": ["restart", "yoi"],

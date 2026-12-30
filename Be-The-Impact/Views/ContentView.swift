@@ -16,7 +16,7 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $screen) {
             Tab("Home", systemImage: "house", value: .main) {
-                HomeView()
+                HomeView { screen = .progress }
             }
             Tab("Progress", systemImage: "chart.bar.fill", value: .progress) {
                 ProgressScreen { screen = .main }

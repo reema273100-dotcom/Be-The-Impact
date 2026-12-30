@@ -17,7 +17,7 @@ struct StanceFeedbackView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 ScreenTitle(LocalizedStringKey(stance.name))
-                Text("Practised ^[\(timesPractised) time](inflect: true)")
+                Text("Practiced ^[\(timesPractised) time](inflect: true)")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(Color.ink)
                 if let feedback {
@@ -130,7 +130,7 @@ struct StanceFeedbackView: View {
             Text("No coach feedback yet")
                 .font(.title2.weight(.black))
                 .foregroundStyle(Color.ink)
-            Text("Practise this stance with the camera. The coach's score, what went well and what to fix will show here.")
+            Text("Practice this stance with the camera. The coach's score, what went well and what to fix will show here.")
                 .font(.title3)
                 .foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -145,7 +145,7 @@ struct StanceFeedbackView: View {
         switch score {
         case 90...: "Excellent"
         case 75..<90: "Good form"
-        default: "Keep practising"
+        default: "Keep practicing"
         }
     }
 

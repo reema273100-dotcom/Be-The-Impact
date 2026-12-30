@@ -20,12 +20,12 @@ struct Be_The_ImpactApp: App {
         WindowGroup {
             #if DEBUG
             if DemoData.isRequested {
-                RootView().appLanguage().modelContainer(DemoData.container)
+                RootView().modelContainer(DemoData.container)
             } else {
-                RootView().appLanguage().modelContainer(for: PracticeSession.self)
+                RootView().modelContainer(for: PracticeSession.self)
             }
             #else
-            RootView().appLanguage().modelContainer(for: PracticeSession.self)
+            RootView().modelContainer(for: PracticeSession.self)
             #endif
         }
     }

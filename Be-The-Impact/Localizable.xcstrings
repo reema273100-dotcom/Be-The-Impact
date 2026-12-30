@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "--" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -56,7 +57,19 @@
         }
       }
     },
+    "%lld percent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld بالمئة"
+          }
+        }
+      }
+    },
     "%lld°" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -66,7 +79,8 @@
         }
       }
     },
-    "^[%lld day](inflect: true) practised this week" : {
+    "^[%lld day](inflect: true) practiced this week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "variations" : {
@@ -114,34 +128,44 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld تدريبات"
+                  "value" : "%lld جلسات"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld تدريبًا"
+                  "value" : "%lld جلسة"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "تدريب واحد"
+                  "value" : "جلسة واحدة"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld تدريب"
+                  "value" : "%lld جلسة"
                 }
               },
               "two" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "تدريبان"
+                  "value" : "جلستان"
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "A short tone when you get a step right" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نغمة قصيرة عند إتقان كل خطوة"
           }
         }
       }
@@ -190,6 +214,7 @@
       }
     },
     "By stance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -230,6 +255,16 @@
         }
       }
     },
+    "Choose at least one day" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر يومًا واحدًا على الأقل"
+          }
+        }
+      }
+    },
     "Chudan Oi-zuki" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -251,7 +286,18 @@
         }
       }
     },
+    "Coach" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المدرب"
+          }
+        }
+      }
+    },
     "Coach language" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -262,6 +308,7 @@
       }
     },
     "Coach voice" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -302,6 +349,7 @@
       }
     },
     "Day by day" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -312,6 +360,7 @@
       }
     },
     "day streak" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -321,7 +370,8 @@
         }
       }
     },
-    "Days practised this week" : {
+    "Days practiced this week" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -332,11 +382,33 @@
       }
     },
     "days this month" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "أيام هذا الشهر"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم"
+          }
+        }
+      }
+    },
+    "Downward block" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صدّة سفلية"
           }
         }
       }
@@ -353,6 +425,7 @@
       }
     },
     "English" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -384,6 +457,7 @@
       }
     },
     "Feedback" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -394,6 +468,7 @@
       }
     },
     "Finish" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -403,7 +478,28 @@
         }
       }
     },
+    "Finish one move to start counting." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أكمل حركة واحدة ليبدأ العد."
+          }
+        }
+      }
+    },
+    "Finish your first move and your sessions will show here." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أكمل حركتك الأولى، وستظهر جلساتك هنا."
+          }
+        }
+      }
+    },
     "Finish your first stance and it will show up here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -457,6 +553,7 @@
       }
     },
     "Get notifications that remind you to practice." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -466,12 +563,33 @@
         }
       }
     },
+    "Get ready" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استعد"
+          }
+        }
+      }
+    },
     "Go to practice" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "اذهب إلى التدريب"
+          }
+        }
+      }
+    },
+    "Goes back without counting this practice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرجعك بدون احتساب هذا التدريب"
           }
         }
       }
@@ -517,6 +635,16 @@
         }
       }
     },
+    "Hear the coach" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمع صوت المدرب"
+          }
+        }
+      }
+    },
     "Heian Shodan" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -528,7 +656,29 @@
         }
       }
     },
+    "Help" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ساعدني"
+          }
+        }
+      }
+    },
+    "Hold" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اثبت"
+          }
+        }
+      }
+    },
     "Hold progress %lld percent" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -548,13 +698,35 @@
         }
       }
     },
-    "Keep practising" : {
+    "Keep going" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كمّل"
+          }
+        }
+      }
+    },
+    "Keep practicing" : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "واصل التدريب"
+          }
+        }
+      }
+    },
+    "Language" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اللغة"
           }
         }
       }
@@ -580,12 +752,44 @@
         }
       }
     },
+    "Listening: say help, repeat, next or stop" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أسمعك: قل ساعدني، عيد، التالي، أو وقف"
+          }
+        }
+      }
+    },
+    "Lunge punch" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لكمة متقدّمة"
+          }
+        }
+      }
+    },
     "Minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "دقائق"
+          }
+        }
+      }
+    },
+    "Move complete" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتملت الحركة"
           }
         }
       }
@@ -601,6 +805,7 @@
       }
     },
     "Natural · Arabic" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -611,11 +816,23 @@
       }
     },
     "Natural · English" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "طبيعي · إنجليزي"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التالي"
           }
         }
       }
@@ -626,6 +843,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "الشهر التالي"
+          }
+        }
+      }
+    },
+    "Next move: %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة التالية: %@"
           }
         }
       }
@@ -646,6 +873,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا يوجد تدريب بعد"
+          }
+        }
+      }
+    },
+    "No tones" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون نغمات"
+          }
+        }
+      }
+    },
+    "No vibration" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدون اهتزاز"
           }
         }
       }
@@ -671,7 +918,7 @@
         }
       }
     },
-    "Not practised" : {
+    "Not practiced" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -681,7 +928,7 @@
         }
       }
     },
-    "Not practised yet" : {
+    "Not practiced yet" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -691,22 +938,23 @@
         }
       }
     },
+    "Notifications are off for Kata Coach. Turn them on in iPhone Settings to get reminders." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإشعارات متوقفة لتطبيق Kata Coach. فعّلها من إعدادات الآيفون لتصلك التذكيرات."
+          }
+        }
+      }
+    },
     "of 7" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "من 7"
-          }
-        }
-      }
-    },
-    "of 7 days\nthis week" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "من 7 أيام\nهذا الأسبوع"
           }
         }
       }
@@ -741,7 +989,28 @@
         }
       }
     },
+    "Opens Progress" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح صفحة التقدّم"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف مؤقت"
+          }
+        }
+      }
+    },
     "Pick one or more days." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -751,7 +1020,18 @@
         }
       }
     },
+    "Placing the phone" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجهيز الجوال"
+          }
+        }
+      }
+    },
     "Play sample of voice %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -772,6 +1052,7 @@
       }
     },
     "Practice Again. Resets the lesson back to step 1." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -782,6 +1063,7 @@
       }
     },
     "Practice Again. Starts this move over." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -801,7 +1083,7 @@
         }
       }
     },
-    "Practise this stance with the camera. The coach's score, what went well and what to fix will show here." : {
+    "Practice this stance with the camera. The coach's score, what went well and what to fix will show here." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -811,7 +1093,7 @@
         }
       }
     },
-    "Practised" : {
+    "Practiced" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -821,7 +1103,7 @@
         }
       }
     },
-    "Practised ^[%lld time](inflect: true)" : {
+    "Practiced ^[%lld time](inflect: true)" : {
       "localizations" : {
         "ar" : {
           "variations" : {
@@ -901,6 +1183,69 @@
         }
       }
     },
+    "Remind me to practice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ذكّرني بالتدريب"
+          }
+        }
+      }
+    },
+    "Reminders" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التذكيرات"
+          }
+        }
+      }
+    },
+    "Repeat" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عيد"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كمّل"
+          }
+        }
+      }
+    },
+    "Right. Hold" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صح. اثبت"
+          }
+        }
+      }
+    },
+    "Rising block" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "صدّة علوية"
+          }
+        }
+      }
+    },
     "SAMPLE" : {
       "localizations" : {
         "ar" : {
@@ -922,7 +1267,19 @@
         }
       }
     },
+    "Saves this practice and goes back" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحفظ التدريب ويرجعك"
+          }
+        }
+      }
+    },
     "Score %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -955,6 +1312,7 @@
       }
     },
     "Sessions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -985,6 +1343,7 @@
       }
     },
     "Shows the coach's feedback" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1034,7 +1393,18 @@
         }
       }
     },
+    "Start your first move" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابدأ حركتك الأولى"
+          }
+        }
+      }
+    },
     "Stay on track" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1064,7 +1434,18 @@
         }
       }
     },
+    "Stop" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقف"
+          }
+        }
+      }
+    },
     "Stop without saving" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1095,6 +1476,7 @@
       }
     },
     "Streak: ^[%lld day](inflect: true)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "variations" : {
@@ -1134,17 +1516,39 @@
         }
       }
     },
-    "This week: practised %lld of 7 days" : {
+    "The coach is paused" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هذا الأسبوع: تدرّبت %lld من 7 أيام"
+            "value" : "المدرب متوقف مؤقتًا"
           }
         }
       }
     },
-    "This week: practised %lld of 7 days. Streak: %lld days." : {
+    "The coach is silent. Instructions stay on screen" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المدرب صامت، والتعليمات على الشاشة"
+          }
+        }
+      }
+    },
+    "The coach speaks while you practice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المدرب يتكلم أثناء التدريب"
+          }
+        }
+      }
+    },
+    "This week: practiced %lld of 7 days. Streak: %lld days." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1155,12 +1559,23 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This week: practised %1$lld of 7 days. Streak: %2$lld days."
+            "value" : "This week: practiced %1$lld of 7 days. Streak: %2$lld days."
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوقت"
           }
         }
       }
     },
     "Time to practice" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1190,7 +1605,7 @@
         }
       }
     },
-    "Today, not practised" : {
+    "Today, not practiced" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1200,12 +1615,22 @@
         }
       }
     },
-    "Today, practised" : {
+    "Today, practiced" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "اليوم، تدرّبت"
+          }
+        }
+      }
+    },
+    "Total practiced sessions" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إجمالي جلسات التدريب"
           }
         }
       }
@@ -1232,6 +1657,7 @@
       }
     },
     "Voice %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1252,6 +1678,7 @@
       }
     },
     "Weekly goal: %lld days" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "variations" : {
@@ -1346,6 +1773,16 @@
         }
       }
     },
+    "You feel it only while holding the phone" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحس به والجوال في يدك فقط"
+          }
+        }
+      }
+    },
     "Your camera checks your form, on your device only." : {
       "localizations" : {
         "ar" : {
@@ -1356,7 +1793,18 @@
         }
       }
     },
+    "Your kata" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الكاتا الخاصة بك"
+          }
+        }
+      }
+    },
     "YOUR KATA" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1367,6 +1815,7 @@
       }
     },
     "Your Kata practice is ready when you are." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1376,7 +1825,18 @@
         }
       }
     },
+    "Your practice days will show here" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أيام تدريبك تظهر هنا"
+          }
+        }
+      }
+    },
     "العربية" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1386,102 +1846,32 @@
         }
       }
     },
-    "Listening: say help, repeat, next or stop" : {
+    "of %lld days\nthis week" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أسمعك: قل ساعدني، عيد، التالي، أو وقف"
+            "value" : "من %lld أيام\nهذا الأسبوع"
           }
         }
       }
     },
-    "Help" : {
+    "This week: practiced %lld of %lld days" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ساعدني"
+            "value" : "هذا الأسبوع: تدرّبت %1$lld من %2$lld أيام"
           }
         }
       }
     },
-    "Repeat" : {
+    "Sessions for each move" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عيد"
-          }
-        }
-      }
-    },
-    "Next" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التالي"
-          }
-        }
-      }
-    },
-    "Stop" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "وقف"
-          }
-        }
-      }
-    },
-    "Done" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تم"
-          }
-        }
-      }
-    },
-    "Saves this practice and goes back" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "يحفظ التدريب ويرجعك"
-          }
-        }
-      }
-    },
-    "Right. Hold" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "صح. اثبت"
-          }
-        }
-      }
-    },
-    "Keep going" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "كمّل"
-          }
-        }
-      }
-    },
-    "%lld percent" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld بالمئة"
+            "value" : "عدد جلسات كل حركة"
           }
         }
       }

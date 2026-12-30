@@ -13,6 +13,8 @@ protocol ReminderScheduling {
     /// Asks for permission if needed, then sets a weekly reminder for each weekday (1 is Sunday). Returns false if notifications are not allowed.
     func schedule(on weekdays: Set<Int>, hour: Int, minute: Int) async -> Bool
     func cancel()
+    /// Whether notifications are allowed now, without asking.
+    func isAllowed() async -> Bool
 }
 
 struct ReminderScheduler: ReminderScheduling {
@@ -25,8 +27,8 @@ struct ReminderScheduler: ReminderScheduling {
         let center = UNUserNotificationCenter.current()
 
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Time to practice")
-        content.body = String(localized: "Your Kata practice is ready when you are.")
+        content.title = AppText.string("Time to practice")
+        content.body = AppText.string("Your Kata practice is ready when you are.")
         content.sound = .default
 
         // Clears days that are no longer chosen.
@@ -41,6 +43,11 @@ struct ReminderScheduler: ReminderScheduling {
             }
         }
         return true
+    }
+
+    func isAllowed() async -> Bool {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        return status == .authorized || status == .provisional
     }
 
     func cancel() {

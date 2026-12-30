@@ -27,6 +27,10 @@ extension Color {
     /// For icons, outlines and the selected tab: yellow is too pale on
     /// white, so light mode uses near-black.
     static let accent = Color(light: 0x111111, dark: 0xFFD400)
+    /// The bar while a pose is right and held: 3:1 against the screen in both modes.
+    static let holdGreen = Color(light: 0x1E8E3E, dark: 0x30D158)
+    /// A switch that is on. Its knob is white, so dark mode needs green, not yellow.
+    static let switchOn = Color(light: 0x111111, dark: 0x248A3D)
     static let onSignalSoft = Color(light: 0x111111, dark: 0x0E0F12)
 
     /// The practice card on Home: flat orange in light mode, graphite in dark.
@@ -71,6 +75,22 @@ struct FilledButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 72)
             .background(fill, in: .rect(cornerRadius: 16))
             .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+/// The second choice beside a filled button: only a frame.
+struct OutlineButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.title3.bold())
+            .foregroundStyle(Color.ink)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.ink, lineWidth: 2))
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

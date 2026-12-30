@@ -3,13 +3,14 @@ import AudioToolbox
 import SwiftUI
 
 /// One move with Shaden's live AI coach (CoachScreen).
-/// Finish saves the practice so Progress keeps working. The user can also say
-/// help, repeat, next or stop (VoiceCommandListener).
+/// A practice is saved when the move is finished; Stop goes back without saving. The
+/// user can also say help, repeat, next or stop (VoiceCommandListener).
 struct StanceCameraView: View {
-    let stance: Stance
+    @State private var stance: Stance
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
     @State private var startedAt = Date()
     @State private var saveFailed = false
     @StateObject private var camera = CameraPoseManager()
@@ -19,9 +20,20 @@ struct StanceCameraView: View {
 
     @State private var heard: String?
 
+    init(stance: Stance) {
+        _stance = State(initialValue: stance)
+    }
+
     var body: some View {
-        CoachScreen(cameraManager: camera, coach: camera.coach, stanceNumber: stance.number, onStop: stop)
-            .overlay(alignment: .top) { topBar }
+        CoachScreen(cameraManager: camera, coach: camera.coach, stance: stance, nextStance: stance.next,
+                    onStop: stop, onFinish: finish, onStart: start)
+            .overlay(alignment: .top) {
+                HStack(spacing: 0) {
+                    topBar
+                    // Sideways, the instruction panel has the other half of the screen.
+                    if height == .compact { Color.clear.frame(height: 1) }
+                }
+            }
             .background(Color.black)
             .toolbar(.hidden, for: .navigationBar)
             .alert("Couldn't save this practice", isPresented: $saveFailed) {
@@ -43,17 +55,20 @@ struct StanceCameraView: View {
 
     /// The move's name, and whether the coach is listening, on top of the camera.
     private var topBar: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(LocalizedStringKey(stance.name))
-                .font(.title.bold())
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(LocalizedStringKey(stance.name))
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(LocalizedStringKey(stance.plainName)).font(.headline)
+            }
+            .foregroundStyle(.white)
             Spacer(minLength: 8)
             micBadge
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .background(.black.opacity(0.6), in: .rect(cornerRadius: 22))
+        .padding(.vertical, 10)
+        .background(.black.opacity(0.7), in: .rect(cornerRadius: 22))
         .padding(.horizontal, 12)
         .padding(.top, 4)
     }
@@ -102,23 +117,38 @@ struct StanceCameraView: View {
     private func stop() {
         camera.coach.stopSpeaking()
         listener.stop()
-        if save() { closePractice?() ?? dismiss() }
+        closePractice?() ?? dismiss()
+    }
+
+    private func start(_ stance: Stance) {
+        self.stance = stance
+        startedAt = Date()
+        camera.coach.start(stanceNumber: stance.number)
+    }
+
+    /// The move is finished. It counts if the user really did at least one step, and
+    /// didn't skip them all with "next".
+    private func finish() {
+        if camera.coach.passedAStep { save() }
     }
 
     private func handle(_ command: VoiceCommand) {
         let coach = camera.coach
         showHeard(command)
-        AudioServicesPlaySystemSound(1057)  // a short tick: "I heard you"
+        if SettingKey.isOn(SettingKey.sounds, default: true) {
+            AudioServicesPlaySystemSound(1057)  // a short tick: "I heard you"
+        }
         switch command {
         case .help: coach.helpRequested()
         case .repeatLast: coach.repeatRequested()
-        case .next: coach.nextRequested()
+        case .next:
+            if coach.currentStage == .completed, let next = stance.next { start(next) } else { coach.nextRequested() }
         case .stop: stop()
         }
     }
 
-    /// Saves this practice. Returns false (and shows an alert) if it couldn't.
-    private func save() -> Bool {
+    /// Saves this practice, or shows an alert if it couldn't.
+    private func save() {
         let session = PracticeSession(
             stanceNumber: stance.number,
             startedAt: startedAt,
@@ -127,11 +157,9 @@ struct StanceCameraView: View {
         modelContext.insert(session)
         do {
             try modelContext.save()
-            return true
         } catch {
             modelContext.delete(session)
             saveFailed = true
-            return false
         }
     }
 }
