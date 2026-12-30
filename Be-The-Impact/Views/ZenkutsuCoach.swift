@@ -42,6 +42,13 @@ enum StanceStage: Int, CaseIterable {
     case comboMove5 = 22
     case completed = 23
 
+    /// Which kata move (1–8) a step belongs to, or nil for Yoi, the combo and the end.
+    var moveNumber: Int? {
+        let t = title
+        guard t.hasPrefix("MOVE "), let n = Int(t.dropFirst(5).prefix { $0.isNumber }) else { return nil }
+        return n
+    }
+
     var title: String {
         switch self {
         case .findBody: return "READY POSITION (YOI)"
@@ -102,6 +109,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private var leftElbowHistory: [Double] = []
     private var rightElbowHistory: [Double] = []
     private var torsoHistory: [Double] = []
+    private var rightTorsoHistory: [Double] = []
     private var strideRatioHistory: [Double] = []
     private let windowSize = 4
 
@@ -154,6 +162,35 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     private var currentItem: VoiceItem?
+
+    // MARK: - Framing (head to toe in view)
+    static let cueNoBody = "I can't see you. Stand the phone up and step back three steps."
+    static let cueHead = "Your head is out of view. Step back a little."
+    static let cueStepRight = "Take a step to your right."
+    static let cueStepLeft = "Take a step to your left."
+    static let cueBodyInView = "I can see all of you now."
+    static let cueNextMove = "That move is done. Get ready for the new one."
+    private var framingProblemSince: Date?
+    private var lastBodyConfirm = Date.distantPast
+    private var noBodySince: Date?
+
+    /// What is wrong with the framing, if anything. Left and right come from the user's
+    /// own shoulders, so it is right whether or not the camera image is mirrored.
+    private func framingCue(_ lm: [NormalizedLandmark]) -> String? {
+        let nose = lm[LandmarkIndex.nose]
+        let eyesVisible = [1, 2, 4, 5].map { lm[$0] }.contains { ($0.visibility ?? 0) >= 0.3 && $0.y > 0.01 }
+        if (nose.visibility ?? 0) < 0.3 || nose.y < 0.02 || !eyesVisible { return Self.cueHead }
+        let lHip = lm[LandmarkIndex.leftHip], rHip = lm[LandmarkIndex.rightHip]
+        let lSh = lm[LandmarkIndex.leftShoulder], rSh = lm[LandmarkIndex.rightShoulder]
+        let centerX = Double(lHip.x + rHip.x + lSh.x + rSh.x) / 4
+        let offset = centerX - 0.5
+        guard abs(offset) > 0.28 else { return nil }
+        // Image direction of the user's own left side.
+        let userLeftSign = Double(lSh.x - rSh.x + lHip.x - rHip.x)
+        guard abs(userLeftSign) > 0.02 else { return nil }  // side-on: can't tell, say nothing
+        // Off towards their own left -> step to their right, and the other way round.
+        return (offset > 0) == (userLeftSign > 0) ? Self.cueStepRight : Self.cueStepLeft
+    }
 
     /// True while the coach itself is saying the command words ("you can say: help,
     /// repeat..."), so the microphone doesn't take the coach's own voice as a command.
@@ -255,6 +292,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         leftElbowHistory.removeAll()
         rightElbowHistory.removeAll()
         torsoHistory.removeAll()
+        rightTorsoHistory.removeAll()
         strideRatioHistory.removeAll()
         lastSpokenCue = ""
         lastSpokenTime = .distantPast
@@ -416,7 +454,11 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
               worldLandmarks.count >= 33 else {
             stageSuccessStartTime = nil
             settledStartTime = nil
-            let msg = "Step back until your whole body is in view."
+            if framingProblemSince == nil { framingProblemSince = Date() }
+            if noBodySince == nil { noBodySince = Date() }
+            // Nobody at all for a few seconds: the phone is probably not facing the user.
+            let lost = Date().timeIntervalSince(noBodySince ?? Date()) > 4
+            let msg = lost ? Self.cueNoBody : "Step back until your whole body is in view."
             DispatchQueue.main.async {
                 if !self.bodyPoints.isEmpty { self.bodyPoints = [] }
                 if self.holdProgress != 0 { self.holdProgress = 0 }
@@ -427,6 +469,26 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
 
         let points = landmarks.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+        noBodySince = nil
+
+        // Head to toe: the head must be in the picture, and the body not off to one side.
+        if let framing = framingCue(landmarks) {
+            stageSuccessStartTime = nil
+            settledStartTime = nil
+            if framingProblemSince == nil { framingProblemSince = Date() }
+            let title = currentStage.title
+            DispatchQueue.main.async {
+                self.bufferSize = bufferSize
+                self.bodyPoints = points
+                if self.currentStage != .completed {
+                    if self.holdProgress != 0 { self.holdProgress = 0 }
+                    if self.stageTitle != title { self.stageTitle = title }
+                    if self.statusText != framing { self.statusText = framing }
+                }
+            }
+            if currentStage != .completed { speakIfChanged(framing) }
+            return
+        }
 
         // Check ankles stay inside frame (preserve completion state when walking up to phone)
         let leftAnkle2D = landmarks[LandmarkIndex.leftAnkle]
@@ -439,6 +501,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         if !anklesInFrame {
             stageSuccessStartTime = nil
             settledStartTime = nil
+            if framingProblemSince == nil { framingProblemSince = Date() }
             if currentStage != startStage && currentStage != .completed {
                 currentStage = startStage
                 stageEnteredTime = Date()
@@ -458,6 +521,19 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 speakIfChanged(msg)
             }
             return
+        }
+
+        // The whole body is in view again after a framing problem: say so, then carry on.
+        if let since = framingProblemSince {
+            framingProblemSince = nil
+            // Only after a real problem (not a one-frame flicker), and not over and over.
+            if currentStage != .completed, Date().timeIntervalSince(since) > 1.5,
+               Date().timeIntervalSince(lastBodyConfirm) > 10 {
+                lastBodyConfirm = Date()
+                speak(Self.cueBodyInView, interrupt: true)
+                let again = entryCue(for: currentStage)
+                DispatchQueue.main.async { self.speak(again, interrupt: false) }
+            }
         }
 
         // 3D worldLandmarks
@@ -480,6 +556,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let rawLeftElbow = calculate3DAngle(a: leftShoulder, b: leftElbow, c: leftWrist)
         let rawRightElbow = calculate3DAngle(a: rightShoulder, b: rightElbow, c: rightWrist)
         let rawTorso = calculate3DAngle(a: leftShoulder, b: leftHip, c: leftKnee)
+        let rawRightTorso = calculate3DAngle(a: rightShoulder, b: rightHip, c: rightKnee)
 
         // Multi-axis stride ratio
         let legLength3D = max(
@@ -508,6 +585,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let smoothLeftElbow = smooth(rawLeftElbow, history: &leftElbowHistory)
         let smoothRightElbow = smooth(rawRightElbow, history: &rightElbowHistory)
         let smoothTorso = smooth(rawTorso, history: &torsoHistory)
+        let smoothRightTorso = smooth(rawRightTorso, history: &rightTorsoHistory)
         let smoothStrideRatio = smooth(rawStrideRatio, history: &strideRatioHistory)
 
         // MARK: - Scale-Invariant Left vs. Right Orientation (Mirrored Front-Camera Space)
@@ -667,7 +745,14 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             if self.statusText != stepResult.message { self.statusText = stepResult.message }
         }
 
-        if let cue = stepResult.spokenCue {
+        // A hunched back is said out loud in every stance, using Shaden's own back check
+        // (the same angle and limit as in her punch steps). It's measured on both sides and
+        // the straighter side counts, because the front leg's bend also closes that angle.
+        // It doesn't stop the hold.
+        let backBent = max(smoothTorso, smoothRightTorso) < 118 && currentStage != .findBody && currentStage != .completed
+        if backBent, !stepResult.interrupt, CoachLines.ids(for: stepResult.message) == ["good_hold"] {
+            speakIfChanged("Keep your chest upright.")
+        } else if let cue = stepResult.spokenCue {
             if stepResult.interrupt {
                 speak(cue, interrupt: true)
             } else {
@@ -1351,7 +1436,15 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         return result
     }
 
+    /// True when a move just ended and another begins, so the next instruction is
+    /// preceded by "that move is done, get ready".
+    private var announceNextMove = false
+
     private func transitionTo(_ requestedStage: StanceStage) {
+        let fromMove = currentStage.moveNumber
+        defer {
+            if let from = fromMove, let to = currentStage.moveNumber, from != to { announceNextMove = true }
+        }
         var nextStage = requestedStage
         if !plan.isEmpty {
             if currentStage == .findBody {
@@ -1401,21 +1494,24 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     /// A correction is spoken once it has stayed the same for a moment (so a flicker in
     /// the camera doesn't make the coach chatter), and again every 8 seconds while the
     /// user is still stuck on it.
-    private var pendingCorrection = ""
-    private var pendingSince = Date.distantPast
+    /// The camera flickers between tips frame to frame, so a tip is spoken when it has
+    /// been the main one over the last 1.5 seconds (not only when perfectly steady), and
+    /// again every 8 seconds while the user is still stuck on it.
+    private var recentTips: [(time: Date, text: String)] = []
 
     private func speakIfChanged(_ text: String) {
         let now = Date()
-        if text != pendingCorrection {
-            pendingCorrection = text
-            pendingSince = now
-            return
-        }
-        guard !isCurrentlySpeaking, now.timeIntervalSince(pendingSince) >= 1.2 else { return }
-        let isNewFeedback = (text != lastSpokenCue)
+        recentTips.append((now, text))
+        recentTips.removeAll { now.timeIntervalSince($0.time) > 1.5 }
+        guard let first = recentTips.first, now.timeIntervalSince(first.time) >= 1.0 else { return }
+        let counts = Dictionary(recentTips.map { ($0.text, 1) }, uniquingKeysWith: +)
+        guard let (top, n) = counts.max(by: { $0.value < $1.value }),
+              Double(n) / Double(recentTips.count) >= 0.5 else { return }
+        guard !isCurrentlySpeaking else { return }
+        let isNewFeedback = (top != lastSpokenCue)
         let isStuckReminder = now.timeIntervalSince(lastSpokenTime) >= 8.0
         guard isNewFeedback || isStuckReminder else { return }
-        speak(text, interrupt: false)
+        speak(top, interrupt: false)
     }
 
     private func speak(_ text: String, interrupt: Bool) {
@@ -1429,7 +1525,11 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             return
         }
         let speed = SpeakingSpeed(rawValue: defaults.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
-        let items = voiceItems(for: text)
+        var items = voiceItems(for: text)
+        if interrupt && announceNextMove {
+            announceNextMove = false
+            items = voiceItems(for: Self.cueNextMove) + items
+        }
         DispatchQueue.main.async {
             self.speechSpeed = speed
             // A new step's instruction replaces tips still waiting, but never cuts off
@@ -1509,9 +1609,48 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         return AVSpeechSynthesisVoice(language: arabic ? "ar-SA" : "en-US")
     }
 
+    // MARK: - Taking turns with VoiceOver
+    /// While VoiceOver is talking (the user moved its focus, or a screen just opened),
+    /// the coach waits, so the two never speak over each other.
+    private var quietUntil = Date.distantPast
+    private var quietRetry: DispatchWorkItem?
+
+    /// Main thread. Makes the coach wait `seconds`. A line it was saying is cut and
+    /// said again from the start afterwards.
+    func giveWayToVoiceOver(for seconds: TimeInterval) {
+        quietUntil = max(quietUntil, Date().addingTimeInterval(seconds))
+        if isCurrentlySpeaking, let item = currentItem {
+            watchdog?.cancel()
+            watchdog = nil
+            currentUtterance = nil
+            synthesizer.stopSpeaking(at: .immediate)
+            clipPlayer?.stop()
+            clipPlayer = nil
+            currentItem = nil
+            isCurrentlySpeaking = false
+            voiceQueue.insert(item, at: 0)
+        }
+        scheduleQuietRetry()
+    }
+
+    private func scheduleQuietRetry() {
+        quietRetry?.cancel()
+        let retry = DispatchWorkItem { [weak self] in
+            guard let self, !self.isCurrentlySpeaking else { return }
+            self.playNext()
+        }
+        quietRetry = retry
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(quietUntil.timeIntervalSinceNow, 0) + 0.05, execute: retry)
+    }
+
     /// Main thread only.
     private func playNext() {
         guard !voiceQueue.isEmpty else { isCurrentlySpeaking = false; return }
+        if Date() < quietUntil {
+            isCurrentlySpeaking = false
+            scheduleQuietRetry()
+            return
+        }
         let item = voiceQueue.removeFirst()
         currentItem = item
         CoachAudioSession.activate()

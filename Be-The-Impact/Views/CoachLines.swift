@@ -53,6 +53,13 @@ enum CoachLines {
         ("good_hold", Line(ar: "صح! اثبت", en: "That's right! Hold")),
         ("done", Line(ar: "أحسنت! خلصت الحركة", en: "Well done! You finished the move")),
         ("done_all", Line(ar: "أحسنت! خلصت الحركات كلها", en: "Well done! You finished all the moves")),
+        // Framing and moving on (added after testing with blind users)
+        ("no_body", Line(ar: "ما أشوفك. خلّ الجوال قايم، وارجع عنه ثلاث خطوات", en: "I can't see you. Stand the phone up and step back three steps")),
+        ("head", Line(ar: "ارجع شوي، راسك ما يبان", en: "Step back a little, I can't see your head")),
+        ("step_to_right", Line(ar: "خذ خطوة لجهة يمينك", en: "Take a step to your right")),
+        ("step_to_left", Line(ar: "خذ خطوة لجهة يسارك", en: "Take a step to your left")),
+        ("body_in_view", Line(ar: "ممتاز، أشوفك كامل من راسك لرجولك", en: "Great, I can see all of you, head to toe")),
+        ("next_move", Line(ar: "تمام، خلّصت هالحركة. استعد للحركة الجديدة", en: "That move is done. Get ready for the new one")),
         // Voice commands
         ("commands", Line(ar: "تقدر تقول: ساعدني، عيد، التالي، أو وقف", en: "You can say: help, repeat, next, or stop")),
         ("not_caught", Line(ar: "ما فهمت عليك. قل ساعدني، عيد، التالي، أو وقف", en: "I didn't catch that. Say help, repeat, next, or stop")),
@@ -65,6 +72,12 @@ enum CoachLines {
     /// the user's own left and right, exactly as in her line.
     static let map: [String: [String]] = [
         // Ready / framing
+        "I can't see you. Stand the phone up and step back three steps.": ["no_body"],
+        "Your head is out of view. Step back a little.": ["head"],
+        "Take a step to your right.": ["step_to_right"],
+        "Take a step to your left.": ["step_to_left"],
+        "I can see all of you now.": ["body_in_view"],
+        "That move is done. Get ready for the new one.": ["next_move"],
         "Face the camera in Yoi and step back until your full body is visible.": ["yoi", "step_back"],
         "Face the camera in Yoi.": ["yoi"],
         "Starting over. Face the camera in Yoi.": ["restart", "yoi"],

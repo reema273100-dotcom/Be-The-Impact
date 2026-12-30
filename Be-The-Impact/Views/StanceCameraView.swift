@@ -39,6 +39,14 @@ struct StanceCameraView: View {
                 }
             }
             .onDisappear { listener.stop() }
+            // VoiceOver reads the new screen first, then the coach starts.
+            .task {
+                if UIAccessibility.isVoiceOverRunning { camera.coach.giveWayToVoiceOver(for: 2.5) }
+            }
+            // When the user moves VoiceOver to something, VoiceOver reads it and the coach waits.
+            .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)) { _ in
+                if UIAccessibility.isVoiceOverRunning { camera.coach.giveWayToVoiceOver(for: 2.5) }
+            }
     }
 
     /// The move's name, and whether the coach is listening, on top of the camera.

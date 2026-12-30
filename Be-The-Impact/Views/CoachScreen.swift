@@ -71,7 +71,8 @@ struct CoachScreen: View {
                 .minimumScaleFactor(0.7)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
-                .accessibilityAddTraits(.updatesFrequently)
+                // No live re-reading: the coach says each instruction, and VoiceOver
+                // reading the changing text too is what made them overlap.
 
             if finished {
                 Button {
@@ -118,9 +119,9 @@ struct CoachScreen: View {
             .frame(height: 18)
             .environment(\.layoutDirection, arabic ? .rightToLeft : .leftToRight)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(coach.isStanceValid ? Text("Right. Hold") : Text("Keep going"))
-        .accessibilityValue(Text("\(Int((finished ? 1 : coach.holdProgress) * 100)) percent"))
+        // The coach says "that's right, hold" out loud; a percentage that VoiceOver
+        // keeps reading would talk over it.
+        .accessibilityHidden(true)
     }
 }
 
