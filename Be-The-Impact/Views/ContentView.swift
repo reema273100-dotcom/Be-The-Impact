@@ -9,24 +9,13 @@ import SwiftData
 import SwiftUI
 
 struct ContentView: View {
-    private enum Screen { case main, progress, settings }
-
-    @State private var screen = Screen.main
-
+    // No tab bar: Home is the start, Progress opens from its week card and
+    // Settings from the gear at the top of Home.
     var body: some View {
-        TabView(selection: $screen) {
-            Tab("Home", systemImage: "house", value: .main) {
-                HomeView()
-            }
-            Tab("Progress", systemImage: "chart.bar.fill", value: .progress) {
-                ProgressScreen { screen = .main }
-            }
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
-                SettingsView()
-            }
+        NavigationStack {
+            HomeView()
         }
         .tint(.accent)
-        
     }
 }
 

@@ -5,6 +5,8 @@ import SwiftUI
 /// colour alone.
 struct WeekCard: View {
     let stats: PracticeStats
+    /// On Home the card opens Progress, so it shows a "see your progress" row.
+    var opensProgress = false
 
     var body: some View {
         let week = stats.week
@@ -21,6 +23,15 @@ struct WeekCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             WeekStrip(stats: stats)
+            if opensProgress {
+                HStack {
+                    Text("See your progress")
+                    Spacer()
+                    Image(systemName: "chevron.forward")
+                }
+                .font(.title3.weight(.heavy))
+                .foregroundStyle(Color.ink)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)

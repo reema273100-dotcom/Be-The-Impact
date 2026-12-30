@@ -66,6 +66,16 @@
         }
       }
     },
+    "See your progress" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اعرض تقدّمك"
+          }
+        }
+      }
+    },
     "^[%lld day](inflect: true) practised this week" : {
       "localizations" : {
         "ar" : {

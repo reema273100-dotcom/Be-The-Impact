@@ -11,7 +11,6 @@ struct ProgressScreen: View {
     var body: some View {
         let _ = scenePhase
         let stats = PracticeStats(sessions: sessions)
-        NavigationStack {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 ScreenTitle("Progress")
@@ -30,8 +29,6 @@ struct ProgressScreen: View {
             .padding(.bottom, 24)
         }
         .background(Color.screen)
-        .toolbar(.hidden, for: .navigationBar)
-        }
     }
 
     private var emptyState: some View {

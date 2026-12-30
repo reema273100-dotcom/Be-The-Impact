@@ -6,26 +6,59 @@ struct HomeView: View {
     // Redraws on return to the app, so the greeting and week stay current.
     @Environment(\.scenePhase) private var scenePhase
     @State private var isPractising = false
+    @State private var showProgress = false
+    @State private var showSettings = false
 
     var body: some View {
         let _ = scenePhase
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                ScreenTitle(greeting)
+                HStack(alignment: .top, spacing: 12) {
+                    ScreenTitle(greeting)
+                    Spacer(minLength: 0)
+                    settingsButton
+                }
                 PracticeHeroCard { isPractising = true }
-                WeekCard(stats: PracticeStats(sessions: sessions))
+                Button { showProgress = true } label: {
+                    WeekCard(stats: PracticeStats(sessions: sessions), opensProgress: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("See your progress"))
             }
             .padding(.horizontal, 20)
             .padding(.top, 32)
             .padding(.bottom, 24)
         }
         .background(Color.screen)
-        // Full screen, so the tab bar is untouched and comes back on close.
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $showProgress) {
+            ProgressScreen { showProgress = false }.backBar()
+        }
+        .navigationDestination(isPresented: $showSettings) {
+            SettingsView().backBar()
+        }
+        // Full screen, so Home is untouched and comes back on close.
         .fullScreenCover(isPresented: $isPractising) {
             NavigationStack { StancesView() }
                 .appLanguage()
                 .environment(\.closePractice, { isPractising = false })
         }
+    }
+
+    /// At the top of Home on the title's line: the left in Arabic (as designed),
+    /// the right in English (mirrored, as iOS does). VoiceOver says "Settings, button"
+    /// right after the greeting.
+    private var settingsButton: some View {
+        Button { showSettings = true } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color.ink)
+                .frame(width: 60, height: 60)
+                .background(Color.card, in: .circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Settings"))
+        .accessibilityRemoveTraits(.isImage)
     }
 
     private var greeting: LocalizedStringKey {
