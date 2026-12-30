@@ -17,6 +17,8 @@ enum CoachAudioSession {
                 try session.setCategory(.playAndRecord, mode: .default,
                                         options: [.defaultToSpeaker, .allowBluetoothA2DP, .duckOthers])
             }
+            // Without this, iOS blocks vibration while the microphone is listening.
+            try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
             try session.setActive(true)
         } catch {
             CoachLog.audio.error("Audio session failed: \(error.localizedDescription, privacy: .public)")

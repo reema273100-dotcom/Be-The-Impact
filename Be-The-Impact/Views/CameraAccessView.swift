@@ -6,7 +6,7 @@
 import SwiftUI
 import UIKit
 
-/// Onboarding step 2: explains why the app needs the camera before iOS asks for permission.
+/// After the welcome screen: explains why the app needs the camera before iOS asks for permission.
 struct CameraAccessView: View {
     @Bindable var onboarding: OnboardingViewModel
 
@@ -16,7 +16,7 @@ struct CameraAccessView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                OnboardingHeader(step: 2, onBack: onboarding.backToReminders)
+                OnboardingHeader(onBack: onboarding.backToWelcome)
 
                 Text("Camera access")
                     .font(.title.weight(.black))

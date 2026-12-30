@@ -97,6 +97,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     @Published var frontKneeGood: Bool = false
     @Published var backKneeGood: Bool = false
 
+    /// True while the coach helps the user get their whole body in the picture.
+    @Published private(set) var isPlacingPhone = false
+    @Published private(set) var isPaused = false
+
     private let synthesizer = AVSpeechSynthesizer()
     private let hapticGenerator = UINotificationFeedbackGenerator()
     private(set) var isCurrentlySpeaking: Bool = false
@@ -159,7 +163,186 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                                                object: nil, queue: .main) { [weak self] _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.resumeIfCutOff() }
         }
+        // VoiceOver reads an item each time the user moves to it. The coach waits meanwhile.
+        NotificationCenter.default.addObserver(forName: UIAccessibility.elementFocusedNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.async { self?.letVoiceOverSpeak() }
+        }
     }
+
+    // MARK: - Taking turns with VoiceOver
+    /// How long VoiceOver gets to read an item before the coach goes on.
+    private let voiceOverTurnSeconds: TimeInterval = 2
+    private var quietUntil = Date.distantPast
+    private var quietCheck: DispatchWorkItem?
+    /// True from the start of a practice until its screen closes.
+    private var isPractising = false
+
+    /// Main thread only. Stops the coach's line, keeps it to say again, and waits.
+    private func letVoiceOverSpeak() {
+        guard isPractising, !isPaused, UIAccessibility.isVoiceOverRunning else { return }
+        quietUntil = Date().addingTimeInterval(voiceOverTurnSeconds)
+        if isCurrentlySpeaking, let item = currentItem {
+            let waiting = voiceQueue
+            silenceNow()
+            voiceQueue = [item] + waiting
+        }
+        playNext()
+    }
+
+    /// Main thread only. True if VoiceOver has its turn now; the coach carries on after it.
+    private func isWaitingForVoiceOver() -> Bool {
+        let wait = quietUntil.timeIntervalSinceNow
+        guard wait > 0, UIAccessibility.isVoiceOverRunning else { return false }
+        quietCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in
+            guard let self, !self.isCurrentlySpeaking else { return }
+            self.playNext()
+        }
+        quietCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.05, execute: check)
+        return true
+    }
+
+    // MARK: - Pause
+    /// Main thread. The Pause button and the two-finger double tap use this.
+    func togglePause() {
+        if isPaused {
+            resume()
+            repeatRequested()
+        } else {
+            guard currentStage != .completed else { return }
+            isPaused = true
+            silenceNow()
+            stageSuccessStartTime = nil
+            settledStartTime = nil
+            placedSince = nil
+            holdProgress = 0
+        }
+    }
+
+    /// Goes on without repeating the last line, for when another line follows.
+    private func resume() {
+        guard isPaused else { return }
+        isPaused = false
+        lastPoseAt = Date()
+        stageEnteredTime = Date()
+        recentTips.removeAll()
+    }
+
+    // MARK: - Placing the phone
+    private static let stepBackLine = "Step back until your whole body is in view."
+    private static let moveRightLine = "Move a little to your right."
+    private static let moveLeftLine = "Move a little to your left."
+    private static let placedLine = "I can see all of you. Get ready."
+
+    var isCameraRunning = false
+    private var isPlacing = false
+    private var placedSince: Date?
+    private var lastPoseAt = Date.distantPast
+    private var nobodyTimer: Timer?
+    /// The move's first instruction, said once the user is in the picture.
+    private var firstInstruction: String?
+
+    /// What to change so the whole body is in the picture, or nil when it already is.
+    /// The limits are a starting guess: check them with real users.
+    private func placementLine(for landmarks: [NormalizedLandmark]) -> String? {
+        func isInPicture(_ index: Int) -> Bool {
+            let point = landmarks[index]
+            return (point.visibility ?? 0) >= 0.20 && point.y > 0.02 && point.y < 0.99
+        }
+        guard landmarks.count >= 33,
+              isInPicture(LandmarkIndex.nose),
+              isInPicture(LandmarkIndex.leftAnkle),
+              isInPicture(LandmarkIndex.rightAnkle) else { return Self.stepBackLine }
+
+        // The camera picture is not mirrored here: the user's own right is towards x = 0.
+        let middle = (landmarks[LandmarkIndex.leftHip].x + landmarks[LandmarkIndex.rightHip].x) / 2
+        if middle > 0.70 { return Self.moveRightLine }
+        if middle < 0.30 { return Self.moveLeftLine }
+        return nil
+    }
+
+    private func checkPlacement(_ landmarks: [NormalizedLandmark], bufferSize: CGSize) {
+        let points = landmarks.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
+        let line = placementLine(for: landmarks)
+        let shown = line ?? Self.placedLine
+        DispatchQueue.main.async {
+            self.bufferSize = bufferSize
+            self.bodyPoints = points
+            if self.isPlacing, self.statusText != shown { self.statusText = shown }
+        }
+        if let line {
+            placedSince = nil
+            speakIfChanged(line)
+            return
+        }
+        guard let since = placedSince else {
+            placedSince = Date()
+            return
+        }
+        if Date().timeIntervalSince(since) >= 1 { finishPlacing() }
+    }
+
+    /// The whole body is in the picture (or the user said "next"): start the move.
+    private func finishPlacing() {
+        guard isPlacing else { return }
+        isPlacing = false
+        placedSince = nil
+        stageEnteredTime = Date()
+        stageSuccessStartTime = nil
+        settledStartTime = nil
+        let instruction = firstInstruction
+        // The nobody timer keeps running during the move too, so the coach also says
+        // "I can't see you" if the user walks out of the picture mid-move.
+        DispatchQueue.main.async {
+            self.isPlacingPhone = false
+            if let instruction { self.statusText = instruction }
+        }
+        speak(Self.placedLine, interrupt: true)
+        if let instruction { speak(instruction, interrupt: false) }
+        lastInstruction = instruction ?? entryCue(for: currentStage)
+    }
+
+    /// The camera reports nothing at all when it sees nobody, so a timer notices that.
+    private func watchForNobody() {
+        nobodyTimer?.invalidate()
+        lastPoseAt = Date()
+        nobodyTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            DispatchQueue.main.async { self?.remindIfNobodyIsSeen() }
+        }
+    }
+
+    private func remindIfNobodyIsSeen() {
+        guard !isPaused, isCameraRunning, currentStage != .completed,
+              Date().timeIntervalSince(lastPoseAt) > (isPlacing ? 3 : 4) else { return }
+        placedSince = nil
+        bodyPoints = []
+        if !isPlacing, framingProblemSince == nil { framingProblemSince = Date() }
+        statusText = Self.cueNoBody
+        speakIfChanged(Self.cueNoBody)
+    }
+
+    /// Main thread. Call when the practice screen closes.
+    func endPractice() {
+        isPractising = false
+        isPlacing = false
+        isPlacingPhone = false
+        isPaused = false
+        isCameraRunning = false
+        nobodyTimer?.invalidate()
+        nobodyTimer = nil
+        quietCheck?.cancel()
+        quietCheck = nil
+        stopSpeaking()
+    }
+
+    // MARK: - Steps, for the screen
+    var stepNumber: Int { (plan.firstIndex(of: currentStage) ?? 0) + 1 }
+    var stepCount: Int { max(plan.count, 1) }
+    /// False when every step was skipped with "next", so nothing was really practised.
+    private(set) var passedAStep = false
+    private var isSkipping = false
 
     private var currentItem: VoiceItem?
 
@@ -366,7 +549,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private var lastInstruction = ""
 
     private var appLanguage: CoachLanguage {
-        CoachLanguage(rawValue: UserDefaults.standard.string(forKey: SettingKey.coachLanguage) ?? "") ?? .arabic
+        AppText.language
     }
 
     /// Main thread. Silences whatever is playing and says the coach line `english` now.
@@ -380,6 +563,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     /// "I don't know how to do this": the step's instruction, then what the camera
     /// sees needs fixing right now (the coach's current tip), if it is different.
     func helpRequested() {
+        resume()
+        if isPlacing { return answer(statusText) }
         let instruction = currentStage == .completed ? planDoneMessage : entryCue(for: currentStage)
         answer(instruction)
         let now = statusText
@@ -390,12 +575,18 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func repeatRequested() {
+        resume()
+        if isPlacing { return answer(statusText) }
         answer(lastInstruction.isEmpty ? entryCue(for: currentStage) : lastInstruction)
     }
 
     /// "Next": skip to the next step of this move, as if it had been passed.
     func nextRequested() {
         guard currentStage != .completed else { return }
+        resume()
+        if isPlacing { return finishPlacing() }
+        isSkipping = true
+        defer { isSkipping = false }
         let all = StanceStage.allCases
         let natural = all.firstIndex(of: currentStage).flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil } ?? .completed
         pendingPlanCue = nil
@@ -429,9 +620,17 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         pendingPlanCue = nil
         // Only Gedan-barai (move 1) begins in Yoi; the other buttons open straight on their first move.
         let targetStage = startStage
-        let intro = targetStage == .findBody
-            ? (chosen.map { "\($0.name). Face the camera in Yoi." } ?? "Face the camera in Yoi.")
-            : (chosen.map { "\($0.name). " } ?? "") + entryCue(for: targetStage)
+        // First the name and "face the camera", then help to get the whole body in the
+        // picture, then the move's first instruction.
+        let intro = chosen.map { "\($0.name). Face the camera in Yoi." } ?? "Face the camera in Yoi."
+        firstInstruction = targetStage == .findBody ? nil : entryCue(for: targetStage)
+        isPractising = true
+        isPlacing = true
+        isPaused = false
+        placedSince = nil
+        passedAStep = false
+        quietUntil = UIAccessibility.isVoiceOverRunning ? Date().addingTimeInterval(voiceOverTurnSeconds) : .distantPast
+        watchForNobody()
 
         currentStage = targetStage
         stageEnteredTime = Date()
@@ -443,6 +642,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         DispatchQueue.main.async {
             self.stageTitle = targetStage.title
             self.statusText = intro
+            self.isPlacingPhone = true
             self.isStanceValid = false
             self.holdProgress = 0
         }
@@ -450,6 +650,12 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     func process(landmarks: [NormalizedLandmark], worldLandmarks: [Landmark], bufferSize: CGSize = CGSize(width: 480, height: 640)) {
+        lastPoseAt = Date()
+        guard !isPaused else { return }
+        if isPlacing {
+            checkPlacement(landmarks, bufferSize: bufferSize)
+            return
+        }
         guard landmarks.count >= 33,
               worldLandmarks.count >= 33 else {
             stageSuccessStartTime = nil
@@ -1441,6 +1647,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private var announceNextMove = false
 
     private func transitionTo(_ requestedStage: StanceStage) {
+        if !isSkipping, currentStage != .findBody { passedAStep = true }
         let fromMove = currentStage.moveNumber
         defer {
             if let from = fromMove, let to = currentStage.moveNumber, from != to { announceNextMove = true }
@@ -1485,15 +1692,16 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     private func playStepLockFeedback(isFinal: Bool) {
-        DispatchQueue.main.async {
-            self.hapticGenerator.notificationOccurred(.success)
+        if SettingKey.isOn(SettingKey.vibration, default: false) {
+            DispatchQueue.main.async {
+                self.hapticGenerator.notificationOccurred(.success)
+            }
         }
-        AudioServicesPlaySystemSound(isFinal ? 1025 : 1057)
+        if SettingKey.isOn(SettingKey.sounds, default: true) {
+            AudioServicesPlaySystemSound(isFinal ? 1025 : 1057)
+        }
     }
 
-    /// A correction is spoken once it has stayed the same for a moment (so a flicker in
-    /// the camera doesn't make the coach chatter), and again every 8 seconds while the
-    /// user is still stuck on it.
     /// The camera flickers between tips frame to frame, so a tip is spoken when it has
     /// been the main one over the last 1.5 seconds (not only when perfectly steady), and
     /// again every 8 seconds while the user is still stuck on it.
@@ -1507,7 +1715,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let counts = Dictionary(recentTips.map { ($0.text, 1) }, uniquingKeysWith: +)
         guard let (top, n) = counts.max(by: { $0.value < $1.value }),
               Double(n) / Double(recentTips.count) >= 0.5 else { return }
-        guard !isCurrentlySpeaking else { return }
+        guard !isCurrentlySpeaking, now >= quietUntil else { return }
         let isNewFeedback = (top != lastSpokenCue)
         let isStuckReminder = now.timeIntervalSince(lastSpokenTime) >= 8.0
         guard isNewFeedback || isStuckReminder else { return }
@@ -1519,12 +1727,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         lastSpokenTime = Date()
         if interrupt { lastInstruction = text }
 
-        let defaults = UserDefaults.standard
-        if defaults.object(forKey: SettingKey.voiceCues) != nil, !defaults.bool(forKey: SettingKey.voiceCues) {
-            CoachLog.audio.info("Voice cues are off in Settings")
-            return
-        }
-        let speed = SpeakingSpeed(rawValue: defaults.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
+        let speed = SpeakingSpeed(rawValue: UserDefaults.standard.string(forKey: SettingKey.speakingSpeed) ?? "") ?? .normal
         var items = voiceItems(for: text)
         if interrupt && announceNextMove {
             announceNextMove = false
@@ -1593,6 +1796,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     /// Main thread only.
     private func enqueue(_ item: VoiceItem) {
+        // Off means silent, also for the answers to voice commands. The screen still shows them.
+        guard !isPaused, SettingKey.isOn(SettingKey.voiceCues, default: true) else { return }
         if voiceQueue.last == item { return }
         voiceQueue.append(item)
         if !isCurrentlySpeaking { playNext() }
@@ -1609,48 +1814,9 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         return AVSpeechSynthesisVoice(language: arabic ? "ar-SA" : "en-US")
     }
 
-    // MARK: - Taking turns with VoiceOver
-    /// While VoiceOver is talking (the user moved its focus, or a screen just opened),
-    /// the coach waits, so the two never speak over each other.
-    private var quietUntil = Date.distantPast
-    private var quietRetry: DispatchWorkItem?
-
-    /// Main thread. Makes the coach wait `seconds`. A line it was saying is cut and
-    /// said again from the start afterwards.
-    func giveWayToVoiceOver(for seconds: TimeInterval) {
-        quietUntil = max(quietUntil, Date().addingTimeInterval(seconds))
-        if isCurrentlySpeaking, let item = currentItem {
-            watchdog?.cancel()
-            watchdog = nil
-            currentUtterance = nil
-            synthesizer.stopSpeaking(at: .immediate)
-            clipPlayer?.stop()
-            clipPlayer = nil
-            currentItem = nil
-            isCurrentlySpeaking = false
-            voiceQueue.insert(item, at: 0)
-        }
-        scheduleQuietRetry()
-    }
-
-    private func scheduleQuietRetry() {
-        quietRetry?.cancel()
-        let retry = DispatchWorkItem { [weak self] in
-            guard let self, !self.isCurrentlySpeaking else { return }
-            self.playNext()
-        }
-        quietRetry = retry
-        DispatchQueue.main.asyncAfter(deadline: .now() + max(quietUntil.timeIntervalSinceNow, 0) + 0.05, execute: retry)
-    }
-
     /// Main thread only.
     private func playNext() {
-        guard !voiceQueue.isEmpty else { isCurrentlySpeaking = false; return }
-        if Date() < quietUntil {
-            isCurrentlySpeaking = false
-            scheduleQuietRetry()
-            return
-        }
+        guard !voiceQueue.isEmpty, !isWaitingForVoiceOver() else { isCurrentlySpeaking = false; return }
         let item = voiceQueue.removeFirst()
         currentItem = item
         CoachAudioSession.activate()
@@ -1667,13 +1833,15 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             }
             player.delegate = self
             player.volume = 1
+            player.enableRate = true
+            player.rate = speechSpeed.recordingRate
             clipPlayer = player
             if !player.play() {
                 CoachLog.audio.error("Recording \(url.lastPathComponent, privacy: .public) didn't start")
             } else {
                 CoachLog.audio.info("Playing \(url.lastPathComponent, privacy: .public)")
             }
-            expected = player.duration
+            expected = player.duration / Double(player.rate)
         case .speech(let text):
             expected = Double(text.count) * 0.12
             let utterance = AVSpeechUtterance(string: text)

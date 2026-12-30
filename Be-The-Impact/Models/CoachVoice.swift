@@ -4,12 +4,27 @@ import AVFoundation
 final class CoachVoice {
     private let synthesizer = AVSpeechSynthesizer()
 
-    func playSample(slot: Int, language: CoachLanguage, speed: SpeakingSpeed) {
-        let sample = switch language {
-        case .arabic: "أهلاً، أنا مدربك. لنبدأ التدريب."
-        case .english: "Hi, I'm your coach. Let's practise."
+    private var samplePlayer: AVAudioPlayer?
+
+    /// Plays the coach as the user hears it in practice: the recording in Arabic, the
+    /// iPhone voice in English.
+    func playSample(language: CoachLanguage, speed: SpeakingSpeed) {
+        stop()
+        if language == .arabic,
+           let url = Bundle.main.url(forResource: "ar_done", withExtension: "m4a"),
+           let player = try? AVAudioPlayer(contentsOf: url) {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers)
+            player.enableRate = true
+            player.rate = speed.recordingRate
+            samplePlayer = player
+            player.play()
+            return
         }
-        speak(sample, slot: slot, language: language, speed: speed)
+        let sample = switch language {
+        case .arabic: "أحسنت! خلصت الحركة"
+        case .english: "Well done! You finished the move"
+        }
+        speak(sample, slot: 0, language: language, speed: speed)
     }
 
     func speak(_ text: String, slot: Int, language: CoachLanguage, speed: SpeakingSpeed) {
@@ -35,6 +50,8 @@ final class CoachVoice {
     }
 
     func stop() {
+        samplePlayer?.stop()
+        samplePlayer = nil
         synthesizer.stopSpeaking(at: .immediate)
     }
 

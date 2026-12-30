@@ -25,9 +25,10 @@ struct StreakCalendarView: View {
                     ? AnyLayout(VStackLayout(spacing: 12))
                     : AnyLayout(HStackLayout(spacing: 12))
                 layout {
-                    bigStat(stats.streak, label: "day streak", systemImage: "flame.fill")
-                    bigStat(count, label: "days this month", systemImage: "checkmark")
+                    bigStat(stats.streak, label: CountText.daysInARow(stats.streak), systemImage: "flame.fill")
+                    bigStat(count, label: CountText.daysPracticed(count, in: month), systemImage: "checkmark")
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 14) {
                     monthHeader
                     LazyVGrid(columns: columns, spacing: 6) {
@@ -83,7 +84,7 @@ struct StreakCalendarView: View {
         .accessibilityLabel(label)
     }
 
-    private func bigStat(_ value: Int, label: LocalizedStringKey, systemImage: String) -> some View {
+    private func bigStat(_ value: Int, label: String, systemImage: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Image(systemName: systemImage)
                 .font(.title2.weight(.bold))
@@ -96,9 +97,10 @@ struct StreakCalendarView: View {
                 .font(.system(size: 44, weight: .black, design: .rounded))
                 .foregroundStyle(Color.ink)
             Text(label).font(.headline).foregroundStyle(Color.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.card, in: .rect(cornerRadius: 24))
         .accessibilityElement(children: .combine)
     }
@@ -147,7 +149,7 @@ private struct DayCell: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
-        .accessibilityValue(isToday ? (isPractised ? "Today, practised" : "Today, not practised") : (isPractised ? "Practised" : "Not practised"))
+        .accessibilityValue(isToday ? (isPractised ? "Today, practiced" : "Today, not practiced") : (isPractised ? "Practiced" : "Not practiced"))
     }
 }
 

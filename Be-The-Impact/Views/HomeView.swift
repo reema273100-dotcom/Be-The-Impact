@@ -18,12 +18,12 @@ struct HomeView: View {
                     Spacer(minLength: 0)
                     settingsButton
                 }
-                PracticeHeroCard { isPractising = true }
-                Button { showProgress = true } label: {
-                    WeekCard(stats: PracticeStats(sessions: sessions), opensProgress: true)
+                PracticeHeroCard(isFirstTime: sessions.isEmpty) { isPractising = true }
+                if sessions.isEmpty {
+                    firstTimeCard
+                } else {
+                    WeekCard(stats: PracticeStats(sessions: sessions), action: { showProgress = true })
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("See your progress"))
             }
             .padding(.horizontal, 20)
             .padding(.top, 32)
@@ -40,7 +40,6 @@ struct HomeView: View {
         // Full screen, so Home is untouched and comes back on close.
         .fullScreenCover(isPresented: $isPractising) {
             NavigationStack { StancesView() }
-                .appLanguage()
                 .environment(\.closePractice, { isPractising = false })
         }
     }
@@ -61,6 +60,18 @@ struct HomeView: View {
         .accessibilityRemoveTraits(.isImage)
     }
 
+    private var firstTimeCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your practice days will show here").font(.title3.weight(.heavy))
+            Text("Finish one move to start counting.").font(.body)
+        }
+        .foregroundStyle(Color.ink)
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.card, in: .rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
+    }
+
     private var greeting: LocalizedStringKey {
         switch Calendar.current.component(.hour, from: .now) {
         case 4..<12: "Good morning"
@@ -71,14 +82,14 @@ struct HomeView: View {
 }
 
 private struct PracticeHeroCard: View {
+    let isFirstTime: Bool
     let start: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("YOUR KATA")
-                    .font(.subheadline.weight(.heavy))
-                    .tracking(1.5)
+                Text("Your kata")
+                    .font(.headline)
                 Text(LocalizedStringKey(Kata.name))
                     .font(.system(.largeTitle, weight: .black))
                     .fixedSize(horizontal: false, vertical: true)
@@ -87,7 +98,7 @@ private struct PracticeHeroCard: View {
             .accessibilityElement(children: .combine)
 
             Button(action: start) {
-                Label("Start Practice", systemImage: "play.fill")
+                Label(isFirstTime ? "Start your first move" : "Start Practice", systemImage: "play.fill")
             }
             .buttonStyle(FilledButtonStyle(fill: .heroButton, text: .onHeroButton))
         }

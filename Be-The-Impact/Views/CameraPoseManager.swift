@@ -267,12 +267,15 @@ final class CameraPoseManager: ObservableObject {
                 }
             }
         default:
-            self.coach.statusText = "Camera access unavailable. Check iPhone Settings."
+            // After the coach's opening line, so this message is the one that stays.
+            DispatchQueue.main.async {
+                self.coach.statusText = "Camera access unavailable. Check iPhone Settings."
+            }
         }
     }
 
     func stopSession() {
-        coach.stopSpeaking()
+        coach.endPractice()
         previewRotationObservation?.invalidate()
         captureRotationObservation?.invalidate()
         rotationCoordinator = nil
@@ -287,6 +290,7 @@ final class CameraPoseManager: ObservableObject {
             onStateChanged: { [weak self] running in
                 Task { @MainActor [weak self] in
                     self?.isSessionRunning = running
+                    self?.coach.isCameraRunning = running
                 }
             },
             onError: { errorMessage in

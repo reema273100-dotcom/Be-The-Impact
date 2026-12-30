@@ -20,12 +20,16 @@ struct Stance: Identifiable, Hashable {
         }
     }
 
-    var subtitle: String {
+    /// What the move is, in plain words. A karate coach should check these.
+    var plainName: String {
         switch number {
-        case 1: return "Left & Right • Zenkutsu-dachi"
-        case 2: return "Chest-level • Zenkutsu-dachi"
-        case 3: return "Elbow bent 90° • Zenkutsu-dachi"
+        case 1: return "Downward block"
+        case 2: return "Lunge punch"
+        case 3: return "Rising block"
         default: return ""
         }
     }
+
+    /// The move to practise after this one, or nil after the last.
+    var next: Stance? { Kata.stances.first { $0.number == number + 1 } }
 }

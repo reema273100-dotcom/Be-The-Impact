@@ -78,6 +78,10 @@ enum CoachLines {
         "Take a step to your left.": ["step_to_left"],
         "I can see all of you now.": ["body_in_view"],
         "That move is done. Get ready for the new one.": ["next_move"],
+        // Reema's lines while placing the phone, said with Yara's recordings
+        "Move a little to your right.": ["step_to_right"],
+        "Move a little to your left.": ["step_to_left"],
+        "I can see all of you. Get ready.": ["body_in_view"],
         "Face the camera in Yoi and step back until your full body is visible.": ["yoi", "step_back"],
         "Face the camera in Yoi.": ["yoi"],
         "Starting over. Face the camera in Yoi.": ["restart", "yoi"],
