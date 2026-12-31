@@ -159,6 +159,6 @@ struct ProgressScreen: View {
 
 #if DEBUG
 #Preview {
-    ProgressScreen {}.modelContainer(DemoData.container)
+    NavigationStack { ProgressScreen {} }.modelContainer(DemoData.container)
 }
 #endif
