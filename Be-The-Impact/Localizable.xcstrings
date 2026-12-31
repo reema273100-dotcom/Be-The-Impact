@@ -1875,6 +1875,256 @@
           }
         }
       }
+    },
+    "See feedback" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض التقييم"
+          }
+        }
+      }
+    },
+    "Areas to improve" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ما يحتاج إلى تحسين"
+          }
+        }
+      }
+    },
+    "Nothing to fix. Great form!" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد ما تصلحه. أداء ممتاز!"
+          }
+        }
+      }
+    },
+    "Good performance" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أداء جيد"
+          }
+        }
+      }
+    },
+    "Needs improvement" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج إلى تحسين"
+          }
+        }
+      }
+    },
+    "Requires practice" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج إلى تدريب"
+          }
+        }
+      }
+    },
+    "Score %lld percent." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النتيجة %lld بالمئة."
+          }
+        }
+      }
+    },
+    "Time: %lld min %lld sec" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوقت: %lld دقيقة و%lld ثانية"
+          }
+        }
+      }
+    },
+    "This step was skipped." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تخطي هذه الخطوة."
+          }
+        }
+      }
+    },
+    "Move 1: turn and step" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ١: الدوران والخطوة"
+          }
+        }
+      }
+    },
+    "Move 1: front knee" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ١: الركبة الأمامية"
+          }
+        }
+      }
+    },
+    "Move 1: back leg" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ١: الرجل الخلفية"
+          }
+        }
+      }
+    },
+    "Move 1: downward block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ١: الصد السفلي"
+          }
+        }
+      }
+    },
+    "Move 2: step forward" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٢: الخطوة للأمام"
+          }
+        }
+      }
+    },
+    "Move 2: stance" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٢: الوقفة"
+          }
+        }
+      }
+    },
+    "Move 2: punch" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٢: اللكمة"
+          }
+        }
+      }
+    },
+    "Move 3: turn around" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٣: الدوران للخلف"
+          }
+        }
+      }
+    },
+    "Move 3: stance and block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٣: الوقفة والصد"
+          }
+        }
+      }
+    },
+    "Move 4: step forward" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٤: الخطوة للأمام"
+          }
+        }
+      }
+    },
+    "Move 4: stance and punch" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٤: الوقفة واللكمة"
+          }
+        }
+      }
+    },
+    "Move 5: turn to the front" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٥: الدوران للأمام"
+          }
+        }
+      }
+    },
+    "Move 5: stance and block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٥: الوقفة والصد"
+          }
+        }
+      }
+    },
+    "Move 6: rising block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٦: الصد العلوي"
+          }
+        }
+      }
+    },
+    "Move 7: rising block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٧: الصد العلوي"
+          }
+        }
+      }
+    },
+    "Move 8: rising block" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحركة ٨: الصد العلوي"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

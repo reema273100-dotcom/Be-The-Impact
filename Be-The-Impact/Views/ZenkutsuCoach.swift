@@ -124,7 +124,19 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private let settleDelaySeconds: TimeInterval = 0.25
 
     // State machine & hold timers
-    private(set) var currentStage: StanceStage = .findBody
+    private(set) var currentStage: StanceStage = .findBody {
+        didSet {
+            // Record each step that is left behind (not a reset to Yoi).
+            guard oldValue != currentStage, oldValue != .findBody, oldValue != .completed,
+                  currentStage != .findBody else { return }
+            report.pass(oldValue, skipped: isSkipping)
+            if currentStage == .completed { report.finish() }
+        }
+    }
+    /// What happened during this move, for the feedback screen.
+    private(set) var report = MoveReport()
+    /// Every line that is a correction, to tell them apart from praise.
+    private var correctionLines: Set<String> = []
     private var stageEnteredTime: Date = Date()
     private var stageSuccessStartTime: Date? = nil
     private let briefMoveWindowSeconds: TimeInterval = 0.50
@@ -212,6 +224,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         } else {
             guard currentStage != .completed else { return }
             isPaused = true
+            report.pause()
             silenceNow()
             stageSuccessStartTime = nil
             settledStartTime = nil
@@ -224,6 +237,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private func resume() {
         guard isPaused else { return }
         isPaused = false
+        report.resume()
         lastPoseAt = Date()
         stageEnteredTime = Date()
         recentTips.removeAll()
@@ -287,6 +301,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     private func finishPlacing() {
         guard isPlacing else { return }
         takeBaseline()
+        report.start()
         isPlacing = false
         placedSince = nil
         stageEnteredTime = Date()
@@ -539,6 +554,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         planName = ""
         pendingPlanCue = nil
         currentStage = .findBody
+        report = MoveReport()
         stageEnteredTime = Date()
         stageSuccessStartTime = nil
         settledStartTime = nil
@@ -708,6 +724,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         watchForNobody()
 
         currentStage = targetStage
+        report = MoveReport()
         stageEnteredTime = Date()
         stageSuccessStartTime = nil
         settledStartTime = nil
@@ -1134,6 +1151,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let d = detail
         func fix(_ msg: String) -> StepEvaluation {
             stageSuccessStartTime = nil
+            correctionLines.insert(msg)
             return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
         }
         func hold(_ msg: String, then next: StanceStage, say transition: String) -> StepEvaluation {
@@ -1632,6 +1650,8 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let isNewFeedback = (top != lastSpokenCue)
         let isStuckReminder = now.timeIntervalSince(lastSpokenTime) >= 8.0
         guard isNewFeedback || isStuckReminder else { return }
+        // Only corrections the user actually heard count against the score.
+        if correctionLines.contains(top) { report.correct(top, at: currentStage) }
         speak(top, interrupt: false)
     }
 

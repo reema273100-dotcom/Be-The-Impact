@@ -19,6 +19,7 @@ struct StanceCameraView: View {
     @AppStorage("voiceCommandsHintPlayed") private var hintPlayed = false
 
     @State private var heard: String?
+    @State private var showFeedback = false
 
     init(stance: Stance) {
         _stance = State(initialValue: stance)
@@ -26,7 +27,19 @@ struct StanceCameraView: View {
 
     var body: some View {
         CoachScreen(cameraManager: camera, coach: camera.coach, stance: stance, nextStance: stance.next,
-                    onStop: stop, onFinish: finish, onStart: start)
+                    onStop: stop, onFinish: finish, onStart: start,
+                    onFeedback: {
+                        camera.coach.stopSpeaking()
+                        showFeedback = true
+                    })
+            .sheet(isPresented: $showFeedback) {
+                NavigationStack {
+                    StanceFeedbackView(stance: stance)
+                        .toolbar {
+                            Button("Done") { showFeedback = false }
+                        }
+                }
+            }
             .overlay(alignment: .top) {
                 HStack(spacing: 0) {
                     topBar
@@ -155,6 +168,12 @@ struct StanceCameraView: View {
             startedAt: startedAt,
             durationSeconds: Int(Date().timeIntervalSince(startedAt))
         )
+        let report = camera.coach.report
+        session.score = report.score
+        session.moveSeconds = report.seconds
+        session.wentWell = report.wentWell
+        session.toFix = report.corrections.map(\.line)
+        session.toFixSteps = report.corrections.map(\.step)
         modelContext.insert(session)
         do {
             try modelContext.save()

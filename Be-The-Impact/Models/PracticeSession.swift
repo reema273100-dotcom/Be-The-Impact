@@ -7,6 +7,12 @@ final class PracticeSession {
     var stanceNumber: Int = 1
     var startedAt: Date
     var durationSeconds: Int
+    // The coach's report. Empty for practices saved before it existed.
+    var score: Int?
+    var moveSeconds: Int?
+    var wentWell: [String]?
+    var toFix: [String]?
+    var toFixSteps: [String]?
 
     init(stanceNumber: Int, startedAt: Date, durationSeconds: Int) {
         self.stanceNumber = stanceNumber

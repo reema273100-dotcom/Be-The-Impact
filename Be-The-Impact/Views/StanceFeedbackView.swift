@@ -10,7 +10,7 @@ struct StanceFeedbackView: View {
     @AppStorage(SettingKey.speakingSpeed) private var speed = SpeakingSpeed.normal
     @State private var voice = CoachVoice()
 
-    private var feedback: StanceFeedback? { StanceFeedbackStore.latest(for: stance) }
+    private var feedback: StanceFeedback? { StanceFeedbackStore.latest(for: stance, in: sessions) }
     private var timesPractised: Int { sessions.count { $0.stanceNumber == stance.number } }
 
     var body: some View {
@@ -22,8 +22,9 @@ struct StanceFeedbackView: View {
                     .foregroundStyle(Color.ink)
                 if let feedback {
                     scoreCard(feedback)
-                    wentWell(feedback)
-                    fixNext(feedback)
+                    timeCard(feedback)
+                    if !feedback.wentWell.isEmpty { wentWell(feedback) }
+                    areasToImprove(feedback)
                     Button {
                         // With VoiceOver on, let VoiceOver say it so two voices don't overlap.
                         if UIAccessibility.isVoiceOverRunning {
@@ -66,7 +67,7 @@ struct StanceFeedbackView: View {
                 VStack(spacing: -4) {
                     Text(feedback.score, format: .number)
                         .font(.system(size: 60, weight: .black, design: .rounded))
-                    Text("of 100").font(.headline)
+                    Text(verbatim: "%").font(.title2.weight(.black))
                 }
             }
             .frame(width: 170, height: 170)
@@ -79,7 +80,7 @@ struct StanceFeedbackView: View {
         .frame(maxWidth: .infinity)
         .background(Color.heroFill, in: .rect(cornerRadius: 28))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel((feedback.isSample ? AppText.string("Sample.") + " " : "") + AppText.format("Score %lld of 100.", feedback.score) + " " + AppText.string(verdict(feedback.score)))
+        .accessibilityLabel((feedback.isSample ? AppText.string("Sample.") + " " : "") + AppText.format("Score %lld percent.", feedback.score) + " " + AppText.string(verdict(feedback.score)))
     }
 
     private func wentWell(_ feedback: StanceFeedback) -> some View {
@@ -87,7 +88,7 @@ struct StanceFeedbackView: View {
             Text("What went well").font(.title3.weight(.heavy)).foregroundStyle(Color.ink)
             ForEach(feedback.wentWell, id: \.self) { line in
                 Label {
-                    Text(LocalizedStringKey(line)).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
+                    Text(AppText.string(line)).font(.title3.weight(.semibold)).foregroundStyle(Color.ink)
                 } icon: {
                     Image(systemName: "checkmark")
                         .font(.headline.weight(.black))
@@ -103,20 +104,49 @@ struct StanceFeedbackView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func fixNext(_ feedback: StanceFeedback) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Fix next", systemImage: "arrow.turn.down.right")
-                .font(.title3.weight(.heavy))
-            Text(LocalizedStringKey(feedback.fixNext))
-                .font(.title2.weight(.bold))
-                .fixedSize(horizontal: false, vertical: true)
+    private func timeCard(_ feedback: StanceFeedback) -> some View {
+        Label(timeText(feedback.seconds), systemImage: "stopwatch.fill")
+            .font(.title2.weight(.heavy))
+            .foregroundStyle(Color.ink)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.card, in: .rect(cornerRadius: 24))
+    }
+
+    private func areasToImprove(_ feedback: StanceFeedback) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Areas to improve").font(.title3.weight(.heavy))
+            if feedback.toFix.isEmpty {
+                Text("Nothing to fix. Great form!").font(.title3.weight(.semibold))
+            }
+            ForEach(Array(feedback.toFix.enumerated()), id: \.offset) { _, item in
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(AppText.string(item.step)).font(.headline)
+                        Text(shown(item.line)).font(.title3.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } icon: {
+                    Image(systemName: "target").font(.title2.weight(.bold))
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .foregroundStyle(Color.ink)
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: .rect(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.ink, lineWidth: 3))
-        .accessibilityElement(children: .combine)
+    }
+
+    private func shown(_ line: String) -> String {
+        line == "This step was skipped."
+            ? AppText.string(line)
+            : CoachLines.shown(line, arabic: AppText.language == .arabic)
+    }
+
+    private func timeText(_ seconds: Int) -> String {
+        AppText.format("Time: %lld min %lld sec", seconds / 60, seconds % 60)
     }
 
     private var emptyState: some View {
@@ -144,15 +174,21 @@ struct StanceFeedbackView: View {
     private func verdict(_ score: Int) -> String {
         switch score {
         case 90...: "Excellent"
-        case 75..<90: "Good form"
-        default: "Keep practicing"
+        case 75..<90: "Good performance"
+        case 50..<75: "Needs improvement"
+        default: "Requires practice"
         }
     }
 
     private func spokenText(_ feedback: StanceFeedback) -> String {
-        AppText.format("Score %lld.", feedback.score) + " "
-            + AppText.string("Went well:") + " " + feedback.wentWell.map(AppText.string).joined(separator: ". ") + ". "
-            + AppText.string("Fix next:") + " " + AppText.string(feedback.fixNext) + "."
+        var parts = [AppText.format("Score %lld percent.", feedback.score), timeText(feedback.seconds) + "."]
+        if !feedback.wentWell.isEmpty {
+            parts.append(AppText.string("Went well:") + " " + feedback.wentWell.map(AppText.string).joined(separator: ". ") + ".")
+        }
+        if !feedback.toFix.isEmpty {
+            parts.append(AppText.string("Fix next:") + " " + feedback.toFix.map { shown($0.line) }.joined(separator: " "))
+        }
+        return parts.joined(separator: " ")
     }
 }
 

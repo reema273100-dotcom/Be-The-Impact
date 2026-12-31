@@ -1,0 +1,88 @@
+import Foundation
+
+/// What the coach noticed during one move: how long it took, which steps were
+/// done cleanly and what had to be corrected.
+struct MoveReport {
+    struct Correction {
+        let step: String
+        let line: String
+    }
+
+    private var startedAt: Date?
+    private var endedAt: Date?
+    private var pausedAt: Date?
+    private var pausedSeconds: TimeInterval = 0
+    private var passed: [(stage: StanceStage, skipped: Bool)] = []
+    private var mistakes: [(stage: StanceStage, line: String)] = []
+
+    mutating func start() { startedAt = Date() }
+    mutating func pause() { pausedAt = Date() }
+
+    mutating func resume() {
+        if let pausedAt, startedAt != nil { pausedSeconds += Date().timeIntervalSince(pausedAt) }
+        pausedAt = nil
+    }
+
+    mutating func finish() { endedAt = Date() }
+
+    /// Counts each correction once per step, however often the coach repeats it.
+    mutating func correct(_ line: String, at stage: StanceStage) {
+        guard !mistakes.contains(where: { $0.stage == stage && $0.line == line }) else { return }
+        mistakes.append((stage, line))
+    }
+
+    mutating func pass(_ stage: StanceStage, skipped: Bool) {
+        passed.append((stage, skipped))
+    }
+
+    /// Time spent doing the move, without pauses or placing the phone.
+    var seconds: Int {
+        guard let startedAt else { return 0 }
+        return max(0, Int((endedAt ?? Date()).timeIntervalSince(startedAt) - pausedSeconds))
+    }
+
+    /// 0 to 100. A clean step is worth 100, each different correction takes off 15
+    /// (never below 40), and a skipped step is worth 0.
+    var score: Int {
+        guard !passed.isEmpty else { return 0 }
+        let points = passed.map { step in
+            step.skipped ? 0 : max(40, 100 - 15 * mistakes.filter { $0.stage == step.stage }.count)
+        }
+        return points.reduce(0, +) / points.count
+    }
+
+    var wentWell: [String] {
+        passed.filter { step in !step.skipped && !mistakes.contains { $0.stage == step.stage } }
+            .compactMap { $0.stage.stepName }
+    }
+
+    var corrections: [Correction] {
+        mistakes.map { Correction(step: $0.stage.stepName ?? "", line: $0.line) }
+            + passed.filter(\.skipped).map { Correction(step: $0.stage.stepName ?? "", line: "This step was skipped.") }
+    }
+}
+
+extension StanceStage {
+    /// A short name for the feedback screen.
+    var stepName: String? {
+        switch self {
+        case .move1Step: "Move 1: turn and step"
+        case .move1Knee: "Move 1: front knee"
+        case .move1BackLeg: "Move 1: back leg"
+        case .move1DownBlock: "Move 1: downward block"
+        case .move2Step: "Move 2: step forward"
+        case .move2KneeAndBackLeg: "Move 2: stance"
+        case .move2PunchAndHold: "Move 2: punch"
+        case .move3TurnAndStep: "Move 3: turn around"
+        case .move3StanceAndBlock: "Move 3: stance and block"
+        case .move4StepForward: "Move 4: step forward"
+        case .move4StanceAndPunch: "Move 4: stance and punch"
+        case .move5TurnAndStep: "Move 5: turn to the front"
+        case .move5StanceAndBlock: "Move 5: stance and block"
+        case .move6AgeUke: "Move 6: rising block"
+        case .move7AgeUke: "Move 7: rising block"
+        case .move8AgeUke: "Move 8: rising block"
+        default: nil
+        }
+    }
+}

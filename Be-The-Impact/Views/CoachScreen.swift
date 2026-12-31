@@ -15,12 +15,15 @@ struct CoachScreen: View {
     /// Starts this move again, or the next one.
     private let onStart: (Stance) -> Void
 
+    private let onFeedback: () -> Void
+
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.horizontalSizeClass) private var width
     @AccessibilityFocusState private var isStopFocused: Bool
 
     init(cameraManager: CameraPoseManager, coach: ZenkutsuCoach, stance: Stance, nextStance: Stance?,
-         onStop: @escaping () -> Void, onFinish: @escaping () -> Void, onStart: @escaping (Stance) -> Void) {
+         onStop: @escaping () -> Void, onFinish: @escaping () -> Void, onStart: @escaping (Stance) -> Void,
+         onFeedback: @escaping () -> Void) {
         self.cameraManager = cameraManager
         self.coach = coach
         self.stance = stance
@@ -28,6 +31,7 @@ struct CoachScreen: View {
         self.onStop = onStop
         self.onFinish = onFinish
         self.onStart = onStart
+        self.onFeedback = onFeedback
     }
 
     private var arabic: Bool { AppText.language == .arabic }
@@ -182,6 +186,10 @@ struct CoachScreen: View {
 
     private var finishedButtons: some View {
         VStack(spacing: 10) {
+            if coach.passedAStep {
+                Button("See feedback", action: onFeedback)
+                    .buttonStyle(FilledButtonStyle())
+            }
             if let nextStance {
                 Button { onStart(nextStance) } label: {
                     Text("Next move: \(AppText.string(nextStance.name))")
