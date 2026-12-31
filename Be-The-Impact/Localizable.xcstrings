@@ -2185,6 +2185,16 @@
           }
         }
       }
+    },
+    "Your moves" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حركاتك"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

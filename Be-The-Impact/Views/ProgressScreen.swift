@@ -87,43 +87,73 @@ struct ProgressScreen: View {
     }
 
     private func byMove(_ stats: PracticeStats) -> some View {
-        let most = max(1, Kata.stances.map { stats.count(for: $0) }.max() ?? 1)
-        return VStack(alignment: .leading, spacing: 18) {
-            Text("Sessions for each move").font(.title3.weight(.heavy)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Your moves").font(.title2.weight(.black)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             ForEach(Kata.stances) { stance in
-                let count = stats.count(for: stance)
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(LocalizedStringKey(stance.name)).font(.headline).foregroundStyle(Color.ink)
-                            Text(LocalizedStringKey(stance.plainName)).font(.subheadline).foregroundStyle(Color.mutedText)
-                        }
-                        Spacer()
-                        Text("^[\(count) session](inflect: true)").font(.headline).foregroundStyle(Color.ink)
-                    }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.chip)
-                            if count > 0 {
-                                Capsule().fill(Color.accent)
-                                    .frame(width: max(20, proxy.size.width * CGFloat(count) / CGFloat(most)))
-                            }
-                        }
-                    }
-                    .frame(height: 16)
-                    .accessibilityHidden(true)
-                    if let progress = stance.timeProgress(in: sessions) {
-                        Label(timeProgressText(seconds: progress.seconds, faster: progress.faster),
-                              systemImage: "stopwatch.fill")
-                            .font(.headline)
-                            .foregroundStyle(Color.ink)
-                    }
+                NavigationLink {
+                    StanceFeedbackView(stance: stance).backBar()
+                } label: {
+                    moveCard(stance, count: stats.count(for: stance))
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// One move: its latest score, time and the next thing to fix.
+    private func moveCard(_ stance: Stance, count: Int) -> some View {
+        let feedback = StanceFeedbackStore.latest(for: stance, in: sessions)
+        let progress = stance.timeProgress(in: sessions)
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                scoreRing(feedback?.score)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(LocalizedStringKey(stance.name)).font(.title3.weight(.heavy))
+                    Text(LocalizedStringKey(stance.plainName)).font(.subheadline).foregroundStyle(Color.mutedText)
+                    Text("^[\(count) session](inflect: true)").font(.subheadline.weight(.bold))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward").font(.title3.weight(.bold))
+            }
+            if let progress {
+                Label(timeProgressText(seconds: progress.seconds, faster: progress.faster),
+                      systemImage: "stopwatch.fill")
+                    .font(.headline)
+            }
+            if let fix = feedback?.toFix.first {
+                Label(AppText.string("Fix next:") + " " + CoachLines.shown(fix.line, arabic: AppText.language == .arabic),
+                      systemImage: "target")
+                    .font(.headline)
+            } else if feedback != nil {
+                Label("Nothing to fix. Great form!", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+            } else {
+                Text("No coach feedback yet").font(.headline)
+            }
+        }
+        .foregroundStyle(Color.ink)
+        .multilineTextAlignment(.leading)
         .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: .rect(cornerRadius: 24))
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("See feedback"))
+    }
+
+    private func scoreRing(_ score: Int?) -> some View {
+        ZStack {
+            Circle().stroke(Color.chip, lineWidth: 8)
+            Circle()
+                .trim(from: 0, to: CGFloat(score ?? 0) / 100)
+                .stroke(Color.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(verbatim: score.map { "\($0)%" } ?? "–")
+                .font(.headline.weight(.black))
+                .minimumScaleFactor(0.6)
+        }
+        .frame(width: 68, height: 68)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 

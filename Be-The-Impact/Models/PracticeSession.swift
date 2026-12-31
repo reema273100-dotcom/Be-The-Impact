@@ -96,9 +96,16 @@ enum DemoData {
         ]
         for sample in samples {
             let date = Calendar.current.date(byAdding: .day, value: -sample.daysAgo, to: .now)!
-            container.mainContext.insert(PracticeSession(
+            let session = PracticeSession(
                 stanceNumber: sample.stance, startedAt: date, durationSeconds: sample.seconds
-            ))
+            )
+            // A passing score and a move time, so Progress can show improvement.
+            session.score = 90
+            session.moveSeconds = sample.seconds / 6
+            session.wentWell = ["Move 1: back leg"]
+            session.toFix = ["Bend your front left knee a bit more."]
+            session.toFixSteps = ["Move 1: front knee"]
+            container.mainContext.insert(session)
         }
         return container
     }()
