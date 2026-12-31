@@ -19,13 +19,7 @@ struct HomeView: View {
                     settingsButton
                 }
                 PracticeHeroCard(isFirstTime: sessions.isEmpty) { isPractising = true }
-                if sessions.isEmpty {
-                    Button { showProgress = true } label: { firstTimeCard }
-                        .buttonStyle(.plain)
-                        .accessibilityHint(Text("Opens Progress"))
-                } else {
-                    WeekCard(stats: PracticeStats(sessions: sessions), action: { showProgress = true })
-                }
+                WeekCard(stats: PracticeStats(sessions: sessions), action: { showProgress = true })
             }
             .padding(.horizontal, 20)
             .padding(.top, 32)
@@ -60,18 +54,6 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Settings"))
         .accessibilityRemoveTraits(.isImage)
-    }
-
-    private var firstTimeCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your practice days will show here").font(.title3.weight(.heavy))
-            Text("Finish one move to start counting.").font(.body)
-        }
-        .foregroundStyle(Color.ink)
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.card, in: .rect(cornerRadius: 24))
-        .accessibilityElement(children: .combine)
     }
 
     private var greeting: LocalizedStringKey {
