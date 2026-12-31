@@ -60,7 +60,7 @@ struct ProgressScreen: View {
 
     private var calendarLink: some View {
         NavigationLink {
-            StreakCalendarView()
+            StreakCalendarView().backBar()
         } label: {
             HStack(spacing: 16) {
                 Image(systemName: "calendar")
@@ -146,7 +146,7 @@ struct ProgressScreen: View {
             Circle().stroke(Color.chip, lineWidth: 8)
             Circle()
                 .trim(from: 0, to: CGFloat(score ?? 0) / 100)
-                .stroke(Color.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                .stroke((score ?? 0) >= 75 ? Color.holdGreen : (score ?? 0) >= 50 ? Color.orange : Color.red, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(verbatim: score.map { "\($0)%" } ?? "–")
                 .font(.headline.weight(.black))
