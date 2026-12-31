@@ -20,7 +20,9 @@ struct HomeView: View {
                 }
                 PracticeHeroCard(isFirstTime: sessions.isEmpty) { isPractising = true }
                 if sessions.isEmpty {
-                    firstTimeCard
+                    Button { showProgress = true } label: { firstTimeCard }
+                        .buttonStyle(.plain)
+                        .accessibilityHint(Text("Opens Progress"))
                 } else {
                     WeekCard(stats: PracticeStats(sessions: sessions), action: { showProgress = true })
                 }
