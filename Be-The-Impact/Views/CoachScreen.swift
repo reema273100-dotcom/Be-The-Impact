@@ -112,6 +112,8 @@ struct CoachScreen: View {
         VStack(spacing: 14) {
             stage
 
+            if !coach.isPlacingPhone { timer }
+
             Text(shownText)
                 .font(.system(size: width == .regular ? 72 : 54, weight: .black))
                 .foregroundStyle(Color.ink)
@@ -131,6 +133,21 @@ struct CoachScreen: View {
                 .fill(Color.screen)
                 .ignoresSafeArea(edges: .bottom)
         )
+    }
+
+    /// The time spent on this move. It stops while paused and when the move ends.
+    private var timer: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            Label {
+                Text(Duration.seconds(coach.report.seconds), format: .time(pattern: .minuteSecond))
+                    .monospacedDigit()
+            } icon: {
+                Image(systemName: "stopwatch.fill")
+            }
+            .font(.title.weight(.black))
+            .foregroundStyle(Color.ink)
+            .accessibilityElement(children: .combine)
+        }
     }
 
     /// What is happening now, in words, with a bar under it.

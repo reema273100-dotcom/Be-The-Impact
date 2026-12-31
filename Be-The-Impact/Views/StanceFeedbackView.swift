@@ -105,7 +105,17 @@ struct StanceFeedbackView: View {
     }
 
     private func timeCard(_ feedback: StanceFeedback) -> some View {
-        Label(timeText(feedback.seconds), systemImage: "stopwatch.fill")
+        Label {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(timeText(feedback.seconds))
+                if let progress = stance.timeProgress(in: sessions) {
+                    Text(timeProgressText(seconds: progress.seconds, faster: progress.faster))
+                        .font(.headline)
+                }
+            }
+        } icon: {
+            Image(systemName: "stopwatch.fill")
+        }
             .font(.title2.weight(.heavy))
             .foregroundStyle(Color.ink)
             .padding(18)

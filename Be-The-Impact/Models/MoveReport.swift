@@ -38,7 +38,7 @@ struct MoveReport {
     /// Time spent doing the move, without pauses or placing the phone.
     var seconds: Int {
         guard let startedAt else { return 0 }
-        return max(0, Int((endedAt ?? Date()).timeIntervalSince(startedAt) - pausedSeconds))
+        return max(0, Int((endedAt ?? pausedAt ?? Date()).timeIntervalSince(startedAt) - pausedSeconds))
     }
 
     /// 0 to 100. A clean step is worth 100, each different correction takes off 15
@@ -93,14 +93,42 @@ extension StanceStage {
     }
 }
 
+extension PracticeSession {
+    /// Done correctly: a high enough score and no skipped step.
+    var isPassed: Bool {
+        (score ?? 0) >= MoveReport.passingScore && !(toFix ?? []).contains("This step was skipped.")
+    }
+}
+
 extension Stance {
     /// The first move is always open. Each other move opens once the one before
     /// it has been done correctly at least once.
     func isUnlocked(in sessions: [PracticeSession]) -> Bool {
-        number == 1 || sessions.contains { session in
-            session.stanceNumber == number - 1
-                && (session.score ?? 0) >= MoveReport.passingScore
-                && !(session.toFix ?? []).contains("This step was skipped.")
-        }
+        number == 1 || sessions.contains { $0.stanceNumber == number - 1 && $0.isPassed }
     }
+
+    /// The time of the latest correct try, and how many seconds faster it was than
+    /// the correct try before it (negative: slower). Only correct tries count, so
+    /// rushing through a move never looks like progress.
+    func timeProgress(in sessions: [PracticeSession]) -> (seconds: Int, faster: Int?)? {
+        let times = sessions
+            .filter { $0.stanceNumber == number && $0.isPassed }
+            .sorted { $0.startedAt > $1.startedAt }
+            .compactMap(\.moveSeconds)
+        guard let latest = times.first else { return nil }
+        return (latest, times.count > 1 ? times[1] - latest : nil)
+    }
+}
+
+/// "Time: 0:42", and how it compares with the try before.
+func timeProgressText(seconds: Int, faster: Int?) -> String {
+    let time = Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond))
+    var text = AppText.format("Last correct time: %@", time)
+    if let faster {
+        let change = faster > 0 ? AppText.format("%lld seconds faster than before", faster)
+            : faster < 0 ? AppText.format("%lld seconds slower than before", -faster)
+            : AppText.string("Same time as before")
+        text += "\n" + change
+    }
+    return text
 }

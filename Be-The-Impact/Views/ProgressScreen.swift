@@ -112,6 +112,12 @@ struct ProgressScreen: View {
                     }
                     .frame(height: 16)
                     .accessibilityHidden(true)
+                    if let progress = stance.timeProgress(in: sessions) {
+                        Label(timeProgressText(seconds: progress.seconds, faster: progress.faster),
+                              systemImage: "stopwatch.fill")
+                            .font(.headline)
+                            .foregroundStyle(Color.ink)
+                    }
                 }
                 .accessibilityElement(children: .combine)
             }

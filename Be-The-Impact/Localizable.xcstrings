@@ -2145,6 +2145,46 @@
           }
         }
       }
+    },
+    "Last correct time: %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آخر وقت صحيح: %@"
+          }
+        }
+      }
+    },
+    "%lld seconds faster than before" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أسرع من قبل بـ %lld ثانية"
+          }
+        }
+      }
+    },
+    "%lld seconds slower than before" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أبطأ من قبل بـ %lld ثانية"
+          }
+        }
+      }
+    },
+    "Same time as before" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نفس الوقت السابق"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1059,14 +1059,14 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         if rise > 0.30 { return "Lower your fist to chest height." }
         if rise < -0.30 { return "Raise your fist to chest height." }
         if elbow < 120 { return left ? "Straighten your left arm." : "Straighten your right arm." }
-        return left ? "Make a fist with your left hand and punch forward at chest height, arm straight."
-                    : "Make a fist with your right hand and punch forward at chest height, arm straight."
+        return "Your punch is too short. Push your fist further forward."
     }
 
     private func ageUkeFix(left: Bool) -> String {
         let elbow = left ? detail.leftElbow : detail.rightElbow
         let rise = left ? detail.leftWristRise : detail.rightWristRise
-        if rise < 0.05 || elbow < 75 { return "Raise your arm higher, above your forehead." }
+        if rise < 0.05 { return "Raise your arm higher, above your forehead." }
+        if elbow < 75 { return "Your elbow is bent too much. Open it a little." }
         if elbow > 125 { return "Bend your elbow more." }
         return left ? "Make a fist with your left hand and raise your arm just above your forehead, elbow bent."
                     : "Make a fist with your right hand and raise your arm just above your forehead, elbow bent."
@@ -1171,10 +1171,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
         switch currentStage {
         case .findBody:
-            if !isFacingCamera || leftKnee < 138 || rightKnee < 138 {
-                stageSuccessStartTime = nil
-                let msg = "Stand straight in Yoi facing the camera."
-                return StepEvaluation(message: msg, progress: 0, spokenCue: msg, interrupt: false)
+            if !isFacingCamera {
+                return fix("You are not facing the camera yet.")
+            } else if leftKnee < 138 || rightKnee < 138 {
+                return fix("Your knees are bent. Stand up straight.")
             }
             let msg = "I see you in Yoi. Hold still."
             if let prog = checkHold(duration: 0.8) {
@@ -1198,8 +1198,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 return fix("Turn your left foot until it points left.")
             } else if !faceTurnedLeft {
                 return fix("Turn your head and face left to look over your left shoulder.")
-            } else if strideRatio < 0.25 || steppedTowardCamera {
-                return fix("Then step that way with your left foot, not toward the camera.")
+            } else if steppedTowardCamera {
+                return fix("You stepped toward the camera. Step to your left instead.")
+            } else if strideRatio < 0.25 {
+                return fix("Your feet are still together. Step out with your left foot.")
             } else if strideRatio < 0.45 {
                 return fix("Your step is short, make it a little longer.")
             } else {
@@ -1251,8 +1253,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 return fix("Turn your hips further left.")
             } else if !faceTurnedLeft {
                 return fix("Keep your face turned left as you step your right foot forward.")
-            } else if !rightFootSteppedForwardLeft || steppedTowardCamera {
-                return fix("Stay facing left and step forward with your right foot.")
+            } else if steppedTowardCamera {
+                return fix("You stepped toward the camera. Step to your left instead.")
+            } else if !rightFootSteppedForwardLeft {
+                return fix("Your right foot is not in front yet.")
             } else if strideRatio < 0.45 {
                 return fix("Your step is short, make it a little longer.")
             } else {
@@ -1292,11 +1296,13 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         // MARK: - MOVE 3 (turn 180° to the right, right Zenkutsu-dachi, right Gedan-barai)
         case .move3TurnAndStep:
             if !faceTurnedRight {
-                return fix("Turn all the way around to your right.")
+                return fix("You have not turned far enough. Keep turning right.")
             } else if d.rightFoot != -1 {
                 return fix("Turn your right foot until it points right.")
-            } else if !rightFootLeadRight || strideRatio < 0.45 {
-                return fix("Move your right foot and turn all the way around to the right, until your right foot is in front.")
+            } else if !rightFootLeadRight {
+                return fix("Your right foot is not in front yet.")
+            } else if strideRatio < 0.45 {
+                return fix("Your step is short, make it a little longer.")
             } else {
                 return hold("Good 180-degree right turn! Hold.", then: .move3StanceAndBlock, say: "Gedan-barai, right. Make a fist with your right hand, keep the arm straight, and bring it down to just above your right knee. Pull your left fist to your hip.")
             }
@@ -1324,8 +1330,10 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 return fix("Turn your hips further right.")
             } else if !faceTurnedRight {
                 return fix("Keep facing right as you step your left foot forward.")
-            } else if !leftFootSteppedForwardRight || steppedTowardCamera {
-                return fix("Stay facing right and step forward with your left foot.")
+            } else if steppedTowardCamera {
+                return fix("You stepped toward the camera. Step to your right instead.")
+            } else if !leftFootSteppedForwardRight {
+                return fix("Your left foot is not in front yet.")
             } else if strideRatio < 0.45 {
                 return fix("Your step is short, make it a little longer.")
             } else {
@@ -1354,7 +1362,7 @@ final class ZenkutsuCoach: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         // MARK: - MOVE 5 (turn 90° left to face the camera, left Zenkutsu-dachi, left Gedan-barai)
         case .move5TurnAndStep:
             if !d.facingFront {
-                return fix("Turn your body until you face the camera.")
+                return fix("You are still sideways. Turn more toward the camera.")
             } else if strideRatio < 0.45 {
                 return fix("Your step is short, make it a little longer.")
             } else {

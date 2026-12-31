@@ -105,6 +105,18 @@ enum CoachLines {
         ("arm_higher", Line(ar: "ارفع ذراعك أعلى، فوق جبهتك", en: "Raise your arm higher, above your forehead")),
         ("elbow_more", Line(ar: "اثن كوعك أكثر", en: "Bend your elbow more")),
         ("locked", Line(ar: "عيد الحركة وسوّها صح عشان تنفتح الحركة اللي بعدها", en: "Try this move again and do it correctly to open the next one")),
+        // What is wrong
+        ("not_facing", Line(ar: "وجهك مو للكاميرا", en: "You are not facing the camera yet")),
+        ("knees_bent", Line(ar: "ركبك مثنية، وقف معتدل", en: "Your knees are bent. Stand up straight")),
+        ("toward_cam_left", Line(ar: "خطوتك كانت باتجاه الكاميرا، اخطُ على يسارك", en: "You stepped toward the camera. Step to your left instead")),
+        ("toward_cam_right", Line(ar: "خطوتك كانت باتجاه الكاميرا، اخطُ على يمينك", en: "You stepped toward the camera. Step to your right instead")),
+        ("feet_together", Line(ar: "رجولك للحين جنب بعض، قدّم رجلك اليسار", en: "Your feet are still together. Step out with your left foot")),
+        ("right_not_front", Line(ar: "رجلك اليمين للحين مو قدام", en: "Your right foot is not in front yet")),
+        ("left_not_front", Line(ar: "رجلك اليسار للحين مو قدام", en: "Your left foot is not in front yet")),
+        ("turn_not_enough", Line(ar: "ما لفيت كفاية، كمّل لف يمين", en: "You have not turned far enough. Keep turning right")),
+        ("still_sideways", Line(ar: "للحين أنت على جنب، لف أكثر للكاميرا", en: "You are still sideways. Turn more toward the camera")),
+        ("punch_short", Line(ar: "لكمتك قصيرة، مدّ قبضتك قدام أكثر", en: "Your punch is too short. Push your fist further forward")),
+        ("elbow_less", Line(ar: "كوعك مثني واجد، افتحه شوي", en: "Your elbow is bent too much. Open it a little")),
         // Voice commands
         ("commands", Line(ar: "تقدر تقول: ساعدني، عيد، التالي، أو وقف", en: "You can say: help, repeat, next, or stop")),
         ("not_caught", Line(ar: "ما فهمت عليك. قل ساعدني، عيد، التالي، أو وقف", en: "I didn't catch that. Say help, repeat, next, or stop")),
@@ -116,6 +128,17 @@ enum CoachLines {
     /// Which short lines each of the coach's English lines becomes. Left and right are
     /// the user's own left and right, exactly as in her line.
     static let map: [String: [String]] = [
+        "You are not facing the camera yet.": ["not_facing"],
+        "Your knees are bent. Stand up straight.": ["knees_bent"],
+        "You stepped toward the camera. Step to your left instead.": ["toward_cam_left"],
+        "You stepped toward the camera. Step to your right instead.": ["toward_cam_right"],
+        "Your feet are still together. Step out with your left foot.": ["feet_together"],
+        "Your right foot is not in front yet.": ["right_not_front"],
+        "Your left foot is not in front yet.": ["left_not_front"],
+        "You have not turned far enough. Keep turning right.": ["turn_not_enough"],
+        "You are still sideways. Turn more toward the camera.": ["still_sideways"],
+        "Your punch is too short. Push your fist further forward.": ["punch_short"],
+        "Your elbow is bent too much. Open it a little.": ["elbow_less"],
         // Detailed coaching (second test with blind users)
         "Your head is out of the camera.": ["out_head"],
         "Your hands are out of the camera.": ["out_hands"],
