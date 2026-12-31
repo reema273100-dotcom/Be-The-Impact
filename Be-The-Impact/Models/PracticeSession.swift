@@ -91,20 +91,30 @@ enum DemoData {
             for: PracticeSession.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
-        let samples: [(daysAgo: Int, stance: Int, seconds: Int)] = [
-            (0, 1, 260), (1, 2, 245), (2, 1, 320), (4, 3, 250), (7, 1, 275), (8, 2, 240),
+        // The latest try of each move shows a different result: excellent (move 1),
+        // needs improvement (move 2) and requires practice (move 3).
+        let samples: [(daysAgo: Int, stance: Int, seconds: Int, score: Int, moveSeconds: Int, fixes: [String])] = [
+            (0, 1, 260, 95, 38, []),
+            (1, 2, 245, 62, 55, ["Your punch is too short. Push your fist further forward.",
+                                 "Your right foot is not in front yet."]),
+            (2, 1, 320, 80, 53, ["Bend your front left knee a bit more."]),
+            (4, 3, 250, 35, 70, ["Raise your arm higher, above your forehead.",
+                                 "Keep your back straight.", "This step was skipped."]),
+            (7, 1, 275, 58, 66, ["Turn your hips further left."]),
+            (8, 2, 240, 85, 44, ["Keep your back straight."]),
         ]
         for sample in samples {
             let date = Calendar.current.date(byAdding: .day, value: -sample.daysAgo, to: .now)!
             let session = PracticeSession(
                 stanceNumber: sample.stance, startedAt: date, durationSeconds: sample.seconds
             )
-            // A passing score and a move time, so Progress can show improvement.
-            session.score = 90
-            session.moveSeconds = sample.seconds / 6
-            session.wentWell = ["Move 1: back leg"]
-            session.toFix = ["Bend your front left knee a bit more."]
-            session.toFixSteps = ["Move 1: front knee"]
+            let good = ["Move 1: back leg", "Move 2: stance", "Move 7: rising block"][sample.stance - 1]
+            let step = ["Move 1: front knee", "Move 2: punch", "Move 6: rising block"][sample.stance - 1]
+            session.score = sample.score
+            session.moveSeconds = sample.moveSeconds
+            session.wentWell = sample.score >= 50 ? [good] : []
+            session.toFix = sample.fixes
+            session.toFixSteps = sample.fixes.map { _ in step }
             container.mainContext.insert(session)
         }
         return container

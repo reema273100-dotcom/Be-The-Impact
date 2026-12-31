@@ -9,7 +9,6 @@ struct ProgressScreen: View {
 
     var body: some View {
         let _ = scenePhase
-        let stats = PracticeStats(sessions: sessions)
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 ScreenTitle("Progress")
@@ -18,7 +17,7 @@ struct ProgressScreen: View {
                 } else {
                     totalCard
                     calendarLink
-                    byMove(stats)
+                    byMove
                 }
             }
             .padding(.horizontal, 20)
@@ -86,55 +85,32 @@ struct ProgressScreen: View {
         .buttonStyle(.plain)
     }
 
-    private func byMove(_ stats: PracticeStats) -> some View {
+    private var byMove: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Your moves").font(.title2.weight(.black)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             ForEach(Kata.stances) { stance in
                 NavigationLink {
                     StanceFeedbackView(stance: stance).backBar()
                 } label: {
-                    moveCard(stance, count: stats.count(for: stance))
+                    moveCard(stance)
                 }
                 .buttonStyle(.plain)
             }
         }
     }
 
-    /// One move: its latest score, time and the next thing to fix.
-    private func moveCard(_ stance: Stance, count: Int) -> some View {
-        let feedback = StanceFeedbackStore.latest(for: stance, in: sessions)
-        let progress = stance.timeProgress(in: sessions)
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                scoreRing(feedback?.score)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(LocalizedStringKey(stance.name)).font(.title3.weight(.heavy))
-                    Text(LocalizedStringKey(stance.plainName)).font(.subheadline).foregroundStyle(Color.mutedText)
-                    Text("^[\(count) session](inflect: true)").font(.subheadline.weight(.bold))
-                }
+    /// One move and its latest score. The details open on tap.
+    private func moveCard(_ stance: Stance) -> some View {
+        HStack(spacing: 14) {
+            scoreRing(StanceFeedbackStore.latest(for: stance, in: sessions)?.score)
+            Text(LocalizedStringKey(stance.name))
+                .font(.title3.weight(.heavy))
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.forward").font(.title3.weight(.bold))
-            }
-            if let progress {
-                Label(timeProgressText(seconds: progress.seconds, faster: progress.faster),
-                      systemImage: "stopwatch.fill")
-                    .font(.headline)
-            }
-            if let fix = feedback?.toFix.first {
-                Label(AppText.string("Fix next:") + " " + CoachLines.shown(fix.line, arabic: AppText.language == .arabic),
-                      systemImage: "target")
-                    .font(.headline)
-            } else if feedback != nil {
-                Label("Nothing to fix. Great form!", systemImage: "checkmark.circle.fill")
-                    .font(.headline)
-            } else {
-                Text("No coach feedback yet").font(.headline)
-            }
+            Image(systemName: "chevron.forward").font(.title3.weight(.bold))
         }
         .foregroundStyle(Color.ink)
-        .multilineTextAlignment(.leading)
         .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.card, in: .rect(cornerRadius: 24))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
