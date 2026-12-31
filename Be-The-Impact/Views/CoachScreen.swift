@@ -195,6 +195,10 @@ struct CoachScreen: View {
                     Text("Next move: \(AppText.string(nextStance.name))")
                 }
                 .buttonStyle(FilledButtonStyle())
+            } else if stance.next != nil {
+                Label("Score 75 or more, with no skipped steps, to open the next move.", systemImage: "lock.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.ink)
             }
             HStack(spacing: 10) {
                 Button("Practice Again") { onStart(stance) }.buttonStyle(OutlineButtonStyle())

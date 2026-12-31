@@ -20,13 +20,15 @@ struct StanceCameraView: View {
 
     @State private var heard: String?
     @State private var showFeedback = false
+    /// Whether the move after this one is open.
+    @State private var nextUnlocked = false
 
     init(stance: Stance) {
         _stance = State(initialValue: stance)
     }
 
     var body: some View {
-        CoachScreen(cameraManager: camera, coach: camera.coach, stance: stance, nextStance: stance.next,
+        CoachScreen(cameraManager: camera, coach: camera.coach, stance: stance, nextStance: nextUnlocked ? stance.next : nil,
                     onStop: stop, onFinish: finish, onStart: start,
                     onFeedback: {
                         camera.coach.stopSpeaking()
@@ -137,6 +139,7 @@ struct StanceCameraView: View {
     private func start(_ stance: Stance) {
         self.stance = stance
         startedAt = Date()
+        refreshLock(for: stance)
         camera.coach.start(stanceNumber: stance.number)
     }
 
@@ -144,6 +147,16 @@ struct StanceCameraView: View {
     /// didn't skip them all with "next".
     private func finish() {
         if camera.coach.passedAStep { save() }
+        refreshLock(for: stance)
+        if stance.next != nil, !nextUnlocked, !camera.coach.report.isPassed {
+            // A short wait, so it follows the coach's "well done" and isn't cut off.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { camera.coach.sayLine("locked") }
+        }
+    }
+
+    private func refreshLock(for stance: Stance) {
+        let sessions = (try? modelContext.fetch(FetchDescriptor<PracticeSession>())) ?? []
+        nextUnlocked = stance.next?.isUnlocked(in: sessions) ?? false
     }
 
     private func handle(_ command: VoiceCommand) {
@@ -156,7 +169,11 @@ struct StanceCameraView: View {
         case .help: coach.helpRequested()
         case .repeatLast: coach.repeatRequested()
         case .next:
-            if coach.currentStage == .completed, let next = stance.next { start(next) } else { coach.nextRequested() }
+            if coach.currentStage != .completed {
+                coach.nextRequested()
+            } else if let next = stance.next {
+                if nextUnlocked { start(next) } else { coach.sayLine("locked", interrupting: true) }
+            }
         case .stop: stop()
         }
     }

@@ -2125,6 +2125,26 @@
           }
         }
       }
+    },
+    "Locked. Do the move before it correctly first." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقفلة. سوِّ الحركة اللي قبلها صح أول."
+          }
+        }
+      }
+    },
+    "Score 75 or more, with no skipped steps, to open the next move." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خذ ٧٥ أو أكثر بدون تخطي خطوات عشان تنفتح الحركة اللي بعدها."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

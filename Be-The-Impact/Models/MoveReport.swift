@@ -51,6 +51,12 @@ struct MoveReport {
         return points.reduce(0, +) / points.count
     }
 
+    /// The score a move needs before the next one opens.
+    static let passingScore = 75
+
+    /// Good enough to move on: a high enough score and no skipped step.
+    var isPassed: Bool { score >= Self.passingScore && !passed.contains(where: \.skipped) }
+
     var wentWell: [String] {
         passed.filter { step in !step.skipped && !mistakes.contains { $0.stage == step.stage } }
             .compactMap { $0.stage.stepName }
@@ -83,6 +89,18 @@ extension StanceStage {
         case .move7AgeUke: "Move 7: rising block"
         case .move8AgeUke: "Move 8: rising block"
         default: nil
+        }
+    }
+}
+
+extension Stance {
+    /// The first move is always open. Each other move opens once the one before
+    /// it has been done correctly at least once.
+    func isUnlocked(in sessions: [PracticeSession]) -> Bool {
+        number == 1 || sessions.contains { session in
+            session.stanceNumber == number - 1
+                && (session.score ?? 0) >= MoveReport.passingScore
+                && !(session.toFix ?? []).contains("This step was skipped.")
         }
     }
 }

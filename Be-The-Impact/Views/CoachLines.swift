@@ -104,6 +104,7 @@ enum CoachLines {
         ("ageuke_left", Line(ar: "سكر يدك اليسار قبضة، وارفع ذراعك فوق جبهتك بشوي، وكوعك مثني", en: "Make a fist with your left hand and raise your arm just above your forehead, elbow bent")),
         ("arm_higher", Line(ar: "ارفع ذراعك أعلى، فوق جبهتك", en: "Raise your arm higher, above your forehead")),
         ("elbow_more", Line(ar: "اثن كوعك أكثر", en: "Bend your elbow more")),
+        ("locked", Line(ar: "عيد الحركة وسوّها صح عشان تنفتح الحركة اللي بعدها", en: "Try this move again and do it correctly to open the next one")),
         // Voice commands
         ("commands", Line(ar: "تقدر تقول: ساعدني، عيد، التالي، أو وقف", en: "You can say: help, repeat, next, or stop")),
         ("not_caught", Line(ar: "ما فهمت عليك. قل ساعدني، عيد، التالي، أو وقف", en: "I didn't catch that. Say help, repeat, next, or stop")),
